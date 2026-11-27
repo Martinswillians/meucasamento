@@ -1,0 +1,126 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ───────── Funções auxiliares ─────────
+    function signedIn() { return request.auth != null; }
+
+    // Administrador do portal (a conta precisa existir no Firebase Authentication)
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'willbrasilia@gmail.com';
+    }
+
+    function profilePath(uid) { return /databases/$(database)/documents/users/$(uid); }
+
+    // Perfis antigos não têm o campo "wid" e pertencem ao casal original ('legacy').
+    // Perfis novos sempre têm "wid" (id do planejamento do casal, ou '' enquanto não têm um).
+    function myWid() {
+      return get(profilePath(request.auth.uid)).data.get('wid', 'legacy');
+    }
+    function inWedding(w) {
+      return signedIn() && exists(profilePath(request.auth.uid)) && myWid() == w;
+    }
+
+    // ───────── Perfil de cada usuário ─────────
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      // Perfil novo precisa do campo wid. Se já aponta para um planejamento, só vale:
+      //  - o planejamento está sendo criado agora, no mesmo lote, por esta pessoa; ou
+      //  - o e-mail dela está na lista de e-mails do planejamento (convite).
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.keys().hasOnly(['nome','role','email','wid','createdAt'])
+                    && request.resource.data.keys().hasAll(['nome','email','wid'])
+                    && (request.resource.data.wid == '' || widAllowed(request.resource.data.wid));
+
+      allow update: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.keys().hasOnly(['nome','role','email','wid','createdAt'])
+                    && (
+                         request.resource.data.get('wid', null) == resource.data.get('wid', null)
+                         || (request.resource.data.get('wid', '') != '' && widAllowed(request.resource.data.wid))
+                       );
+      allow delete: if false;
+    }
+
+    function widAllowed(w) {
+      return (
+        // planejamento novo criado agora por esta pessoa
+        (!exists(/databases/$(database)/documents/weddings/$(w))
+          && getAfter(/databases/$(database)/documents/weddings/$(w)).data.ownerUid == request.auth.uid)
+        // ou e-mail convidado
+        || (exists(/databases/$(database)/documents/weddings/$(w))
+          && request.auth.token.email in get(/databases/$(database)/documents/weddings/$(w)).data.get('emails', []))
+      );
+    }
+
+    // ───────── Resumo/cadastro de cada casal ─────────
+    match /weddings/{w} {
+      allow read: if isAdmin()
+                  || inWedding(w)
+                  || (signedIn() && request.auth.token.email in resource.data.get('emails', []));
+
+      allow create: if signedIn()
+                    && request.resource.data.keys().hasOnly(['noivoNome','noivaNome','noivoEmail','noivaEmail','emails','dataCasamento','ownerUid','createdAt','lastActive','guests'])
+                    && request.resource.data.emails.size() <= 8
+                    && (
+                         (w == 'legacy' && inWedding('legacy'))
+                         || (w != 'legacy'
+                             && request.resource.data.ownerUid == request.auth.uid
+                             && request.auth.token.email in request.resource.data.emails)
+                       );
+
+      allow update: if inWedding(w)
+                    && request.resource.data.get('ownerUid', null) == resource.data.get('ownerUid', null)
+                    && request.resource.data.get('emails', []).size() <= 8;
+
+      // Dados do casamento deste casal (convidados, checklist, financeiro...)
+      match /wedding/{doc} {
+        allow read, write: if inWedding(w);
+        allow read: if isAdmin();
+      }
+    }
+
+    // ───────── Casal original (dados em wedding/*) ─────────
+    // Antes qualquer conta lia e gravava aqui; agora só quem pertence ao casal original.
+    match /wedding/{doc} {
+      allow read, write: if inWedding('legacy');
+      allow read: if isAdmin();
+    }
+
+    // ───────── Respostas do convite (página pública convite.html) ─────────
+    // Convidados (sem login) só podem CRIAR uma resposta válida.
+    match /rsvps/{id} {
+      allow create: if request.resource.data.keys().hasOnly(
+                         ['nome','status','acompanhantes','acompanhantesNomes','lado','crianca','origem','restricao','mensagem','createdAt'])
+                    && request.resource.data.nome is string
+                    && request.resource.data.nome.size() >= 3
+                    && request.resource.data.nome.size() <= 80
+                    && request.resource.data.status in ['Confirmado','Recusou']
+                    && request.resource.data.acompanhantes is int
+                    && request.resource.data.acompanhantes >= 0
+                    && request.resource.data.acompanhantes <= 10
+                    && (!('acompanhantesNomes' in request.resource.data)
+                        || (request.resource.data.acompanhantesNomes is string
+                            && request.resource.data.acompanhantesNomes.size() <= 700))
+                    && (!('lado' in request.resource.data)
+                        || request.resource.data.lado in ['noiva','noivo'])
+                    && (!('crianca' in request.resource.data)
+                        || request.resource.data.crianca is bool)
+                    && (!('origem' in request.resource.data)
+                        || request.resource.data.origem in ['cartao','virtual','link'])
+                    && request.resource.data.restricao is string
+                    && request.resource.data.restricao.size() <= 200
+                    && request.resource.data.mensagem is string
+                    && request.resource.data.mensagem.size() <= 500
+                    && request.resource.data.createdAt == request.time;
+      allow read, delete: if inWedding('legacy') || isAdmin();
+      allow update: if false;
+    }
+
+    // ───────── Anúncios, alertas, sugestões e avisos do administrador ─────────
+    match /announcements/{id} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}
