@@ -294,10 +294,10 @@ function render(){
   $("mapBtn").href=okUrl(L.mapa)||"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent((L.nome||"")+" "+(L.endereco||""));
   if(!L.nome&&!L.endereco) $("mapBtn").classList.add("hide");
   const prog=Array.isArray(C.programacao)?C.programacao:[];
-  $("prog").innerHTML=prog.map(p=>`<li><b>${esc(p[0])}</b><span>${esc(p[1])}</span></li>`).join("");
+  $("prog").innerHTML=prog.map(p=>`<li><b>${esc(p.h||p[0])}</b><span>${esc(p.t||p[1])}</span></li>`).join("");
   if(!prog.length) $("prog").closest("section").classList.add("hide");
   const dicas=Array.isArray(C.dicas)?C.dicas:[];
-  $("tips").innerHTML=dicas.map(d=>`<div class="tip rv"><div class="e">${esc(d[0])}</div><div><h4>${esc(d[1])}</h4><p>${esc(d[2])}</p></div></div>`).join("");
+  $("tips").innerHTML=dicas.map(d=>`<div class="tip rv"><div class="e">${esc(d.e||d[0])}</div><div><h4>${esc(d.t||d[1])}</h4><p>${esc(d.x||d[2])}</p></div></div>`).join("");
   if(!dicas.length&&!okUrl(C.presentesUrl)) $("secDicas").classList.add("hide");
   if(okUrl(C.presentesUrl)){const g=$("giftBtn");g.href=C.presentesUrl;g.classList.remove("hide")}
   const fotos=(Array.isArray(C.fotos)?C.fotos:[]).filter(u=>/^data:image\//.test(u));

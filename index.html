@@ -507,6 +507,10 @@ body.drag-active{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .cv-sec{border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 11px;margin-bottom:8px}
 .cv-sec summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--txt)}
 .cv-sec>div,.cv-sec>.f-lbl:first-of-type{margin-top:8px}
+.cv-sec .f-grid2>div{min-width:0}
+.cv-sec input{max-width:100%;box-sizing:border-box;min-width:0}
+.cv-sec input[type=date],.cv-sec input[type=time]{-webkit-appearance:none;appearance:none;width:100%}
+.cv-ai{border:1px solid rgba(127,119,221,.45);background:rgba(127,119,221,.1);border-radius:var(--radius-sm);padding:12px;margin-bottom:12px}
 .cv-row{display:flex;gap:6px;margin-bottom:6px;align-items:flex-start}
 .cv-row .f-inp,.cv-row textarea{margin:0;min-width:0}
 .cv-x{flex:none;width:32px;height:38px;border:1px solid var(--border2);background:none;color:#f87171;border-radius:var(--radius-sm);cursor:pointer;font-size:16px}
@@ -652,6 +656,7 @@ body.admin-mode #admin-app{display:flex}
   <div class="ad-body">
     <div class="chips"><button class="chip on" id="adt-casais" onclick="adTab('casais')">💑 Casais</button><button class="chip" id="adt-avisos" onclick="adTab('avisos')">📢 Anúncios e avisos</button></div>
     <div id="ad-casais">
+      <div id="ad-err" class="sub" style="color:#f87171;font-size:12px;line-height:1.5;margin-bottom:10px;word-break:break-word"></div>
       <div class="ad-stats" id="ad-stats"></div>
       <div style="display:flex;gap:6px;margin-bottom:10px"><input class="f-inp" id="ad-busca" placeholder="Buscar por nome ou e-mail" oninput="adRenderList()" style="margin:0;flex:1"><button class="btn-sm" onclick="adCsv()">⤓ CSV</button></div>
       <div id="ad-list"></div>
@@ -751,6 +756,12 @@ body.admin-mode #admin-app{display:flex}
       <div class="card" id="cv-editor" style="margin-bottom:12px">
         <div class="nm" style="margin-bottom:4px">✏️ Editar o convite</div>
         <div class="sub" id="cv-status" style="margin-bottom:10px">Carregando…</div>
+        <div class="cv-ai">
+          <div class="nm" style="margin-bottom:2px">✨ Gerar convite automaticamente</div>
+          <div class="sub" style="margin-bottom:8px">Escolha o estilo e o app escreve os textos, a programação, as dicas e as cores. Depois é só revisar e salvar. Pode gerar quantas vezes quiser.</div>
+          <select class="f-sel" id="cv-estilo"><option value="classico">🤍 Clássico e elegante</option><option value="romantico">💗 Romântico</option><option value="divertido">🎉 Divertido e leve</option><option value="religioso">🕊 Religioso</option><option value="moderno">🌿 Moderno e minimalista</option></select>
+          <button class="btn-save" id="cv-btn-gerar" style="margin-top:8px" onclick="cvGerar()">✨ Gerar convite</button>
+        </div>
         <details class="cv-sec" open><summary>👫 Casal, data e hora</summary>
           <div class="f-grid2"><div><div class="f-lbl">Nome da noiva</div><input class="f-inp" id="cv-noiva" maxlength="40"></div><div><div class="f-lbl">Nome do noivo</div><input class="f-inp" id="cv-noivo" maxlength="40"></div></div>
           <div class="f-grid2"><div><div class="f-lbl">Data do casamento</div><input class="f-inp" id="cv-data" type="date"></div><div><div class="f-lbl">Hora da cerimônia</div><input class="f-inp" id="cv-hora" type="time"></div></div>
@@ -3419,8 +3430,8 @@ function cvDefaults(){
     convite:'Convidamos você para esse momento especial,\no nosso casamento.',
     frase:'Diante de Deus e das pessoas que amamos, escolheremos um ao outro para sempre.',
     local:{nome:sp.nome||'',endereco:sp.end||'',mapa:''}, confirmarAte:'', presentesUrl:'',
-    programacao:[[hora,'Cerimônia'],[_addH(hora,1),'Coquetel'],[_addH(hora,2.5),'Recepção'],[_addH(hora,4),'Jantar'],[_addH(hora,6),'Festa']],
-    dicas:[['👗','Traje','Passeio completo. Evite branco e off-white para que a noiva brilhe.'],['⏰','Chegada','Chegue com 30 minutos de antecedência.'],['🚗','Transporte','Combine carona ou use aplicativo para chegar sem pressa.'],['📸','Fotos','Aproveite o momento! Os fotógrafos cuidarão dos registros.']],
+    programacao:[{h:hora,t:'Cerimônia'},{h:_addH(hora,1),t:'Coquetel'},{h:_addH(hora,2.5),t:'Recepção'},{h:_addH(hora,4),t:'Jantar'},{h:_addH(hora,6),t:'Festa'}],
+    dicas:[{e:'👗',t:'Traje',x:'Passeio completo. Evite branco e off-white para que a noiva brilhe.'},{e:'⏰',t:'Chegada',x:'Chegue com 30 minutos de antecedência.'},{e:'🚗',t:'Transporte',x:'Combine carona ou use aplicativo para chegar sem pressa.'},{e:'📸',t:'Fotos',x:'Aproveite o momento! Os fotógrafos cuidarão dos registros.'}],
     fotos:[], tema:'dourado', ativo:true
   };
 }
@@ -3433,7 +3444,7 @@ function cvErr(e){
   var c=(e&&e.code)||'';
   if(c==='permission-denied') return 'Sem permissão para gravar. No Firebase, abra Firestore → Regras, cole o conteúdo do arquivo firestore.rules e clique em Publicar. (permission-denied)';
   if(c==='unavailable'||c==='failed-precondition') return 'Sem conexão com o servidor agora. Verifique a internet e tente de novo. ('+c+')';
-  if(c==='invalid-argument'||/size|large|exceed/i.test((e&&e.message)||'')) return 'O convite ficou grande demais para gravar. Remova as fotos e salve de novo.';
+  if(c==='invalid-argument') return 'O servidor recusou os dados do convite ('+((e&&e.message)||c).slice(0,120)+').';
   return 'Não foi possível salvar ('+(c||(e&&e.message)||'erro')+').';
 }
 function cvLoad(force){
@@ -3465,13 +3476,13 @@ function cvFill(){
 function cvAddProg(x){
   var r=document.createElement('div'); r.className='cv-row';
   r.innerHTML='<input class="f-inp cvp-h" type="time" style="width:112px;flex:none"><input class="f-inp cvp-t" maxlength="60" placeholder="Ex: Cerimônia"><button class="cv-x" type="button" onclick="this.parentNode.remove()" aria-label="Remover">×</button>';
-  r.querySelector('.cvp-h').value=(x&&x[0])||''; r.querySelector('.cvp-t').value=(x&&x[1])||'';
+  r.querySelector('.cvp-h').value=(x&&(x.h||x[0]))||''; r.querySelector('.cvp-t').value=(x&&(x.t||x[1]))||'';
   document.getElementById('cv-prog').appendChild(r);
 }
 function cvAddDica(x){
   var r=document.createElement('div'); r.className='cv-row';
   r.innerHTML='<input class="f-inp cvd-e" maxlength="4" style="width:48px;flex:none;text-align:center" placeholder="🙂"><div style="flex:1;min-width:0"><input class="f-inp cvd-t" maxlength="40" placeholder="Título (ex: Traje)" style="margin-bottom:6px"><textarea class="ad-ta cvd-x" maxlength="240" placeholder="Texto da dica" style="min-height:54px;margin:0"></textarea></div><button class="cv-x" type="button" onclick="this.parentNode.remove()" aria-label="Remover">×</button>';
-  r.querySelector('.cvd-e').value=(x&&x[0])||''; r.querySelector('.cvd-t').value=(x&&x[1])||''; r.querySelector('.cvd-x').value=(x&&x[2])||'';
+  r.querySelector('.cvd-e').value=(x&&(x.e||x[0]))||''; r.querySelector('.cvd-t').value=(x&&(x.t||x[1]))||''; r.querySelector('.cvd-x').value=(x&&(x.x||x[2]))||'';
   document.getElementById('cv-dicas').appendChild(r);
 }
 function cvRenderFotos(){
@@ -3515,9 +3526,9 @@ function cvAddFotos(inp){
 function cvCollect(){
   var g=function(id){ return (document.getElementById(id).value||'').trim() };
   var prog=[], dicas=[];
-  document.querySelectorAll('#cv-prog .cv-row').forEach(function(r){ var h=r.querySelector('.cvp-h').value, t=r.querySelector('.cvp-t').value.trim(); if(h&&t) prog.push([h,t]) });
-  prog.sort(function(a,b){ return a[0]<b[0]?-1:a[0]>b[0]?1:0 });
-  document.querySelectorAll('#cv-dicas .cv-row').forEach(function(r){ var e=r.querySelector('.cvd-e').value.trim(), t=r.querySelector('.cvd-t').value.trim(), x=r.querySelector('.cvd-x').value.trim(); if(t||x) dicas.push([e||'💡',t,x]) });
+  document.querySelectorAll('#cv-prog .cv-row').forEach(function(r){ var h=r.querySelector('.cvp-h').value, t=r.querySelector('.cvp-t').value.trim(); if(h&&t) prog.push({h:h,t:t}) });
+  prog.sort(function(a,b){ return a.h<b.h?-1:a.h>b.h?1:0 });
+  document.querySelectorAll('#cv-dicas .cv-row').forEach(function(r){ var e=r.querySelector('.cvd-e').value.trim(), t=r.querySelector('.cvd-t').value.trim(), x=r.querySelector('.cvd-x').value.trim(); if(t||x) dicas.push({e:e||'💡',t:t,x:x}) });
   return {
     noiva:g('cv-noiva'), noivo:g('cv-noivo'), data:g('cv-data'), hora:g('cv-hora'), confirmarAte:g('cv-ate'),
     abertura:g('cv-abertura'), convite:g('cv-convite'), frase:g('cv-frase'),
@@ -3547,6 +3558,92 @@ function cvSave(){
     cvMsg(semFotos?'✓ Convite salvo, mas SEM as fotos (estavam pesadas demais). Adicione menos fotos e salve de novo.':'✓ Convite salvo! Quem abrir o link já vê a versão nova.',true);
     var st=document.getElementById('cv-status'); if(st){ st.textContent='✓ Convite publicado.'; st.style.color='' }
   }).catch(function(e){ console.error('Salvar convite:',e); cvMsg(cvErr(e)) })
+  .then(function(){ if(btn) btn.disabled=false });
+}
+
+// ═══════════════════════════════════════════════════
+//  GERAR CONVITE AUTOMATICAMENTE
+//  1) Sempre funciona: gerador do próprio app (estilos, textos, programação, dicas e cores).
+//  2) Com IA (opcional): se IA_WORKER estiver preenchido, o texto é escrito por IA; se falhar, usa o gerador local.
+// ═══════════════════════════════════════════════════
+var IA_WORKER='';   // opcional e gratuito: URL do Worker com Workers AI (veja worker-ia.js). Vazio = só o gerador do app.
+var CV_TEMAS_OK=['dourado','rose','sage','azul','vinho'];
+var CV_ESTILOS={
+  classico:{tema:'dourado',
+    abertura:['Com a bênção de Deus e de nossos pais, nós,','Com imensa alegria e a bênção de nossas famílias, nós,','Com o coração cheio de gratidão, nós,'],
+    convite:['Convidamos você para esse momento especial,\no nosso casamento.','Será uma honra ter você ao nosso lado\nno dia mais importante das nossas vidas.','Sua presença tornará esse dia ainda mais especial.\nSeja muito bem-vindo(a) ao nosso casamento.','No dia {data}, às {hora}, {noiva} e {noivo} dizem sim.\nVenha celebrar conosco.','No dia {data}, às {hora}, em {local},\nteremos a alegria de receber você.','Reservamos um lugar especial para você\nno nosso casamento, em {local}.'],
+    frase:['Diante de Deus e das pessoas que amamos, escolheremos um ao outro para sempre.','O amor é a nossa história e o casamento, o capítulo mais bonito dela.','{noiva} e {noivo}: dois caminhos que, juntos, ganharam um destino.','Hoje, o que era promessa vira lar.']},
+  romantico:{tema:'rose',
+    abertura:['Entre tantos caminhos, escolhemos caminhar juntos. Nós,','O amor nos encontrou, e agora queremos celebrar com você. Nós,','Dois corações, uma só história. Nós,'],
+    convite:['Venha viver com a gente o dia em que dois corações\nviram um só.','Queremos você perto de nós\nnesse dia cheio de amor.','Nosso amor merece plateia, e você é parte dessa história.','{noiva} e {noivo} vão se casar {data}, às {hora}.\nSua presença é o nosso maior presente.','Em {local}, no dia {data},\nvamos prometer amor para a vida inteira. Venha ver.','Quando o amor é verdadeiro, a festa fica completa\ncom quem a gente ama. Venha!'],
+    frase:['Encontrei em você o meu lugar favorito do mundo.','Todo caminho que me trouxe até você valeu a pena.','{noivo}, {noiva}: o amor que a gente construiu hoje vira promessa.','Casar com você é a melhor decisão que já tomei.']},
+  divertido:{tema:'azul',
+    abertura:['A gente vai casar e a festa não pode ser sem você! Nós,','Chegou a hora: o grande dia vem aí! Nós,','Prepare o sorriso e a roupa nova: nós,'],
+    convite:['Venha comemorar com a gente!\nTem amor, boa comida e muita dança.','Separe a melhor roupa e o melhor sorriso:\né dia de festa!','Sem você a festa não é a mesma.\nConfirme presença e venha celebrar!','{data}, às {hora}: {noiva} e {noivo} casam e você está convidado(a) para a festa!','Anote na agenda: {data}, às {hora}, em {local}.\nVai ter casamento e muita alegria!','Dia {data} tem festa, e a lista de convidados\nnão está completa sem você.'],
+    frase:['Amor bom é aquele que faz a gente rir até nos dias difíceis.','Duas pessoas, uma parceria e uma festa para lembrar para sempre.','{noiva} e {noivo}: melhores amigos, agora no papel.','A gente achou a pessoa certa. Agora falta só a pista de dança.']},
+  religioso:{tema:'vinho',
+    abertura:['Com a graça de Deus e a bênção de nossos pais, nós,','Agradecidos a Deus pelo amor que nos uniu, nós,','Entregando a nossa história nas mãos de Deus, nós,'],
+    convite:['Convidamos você para testemunhar\nessa união abençoada por Deus.','Contamos com a sua presença e suas orações\nno dia do nosso casamento.','Que Deus abençoe esse momento\ne que você esteja conosco para celebrá-lo.','No dia {data}, às {hora}, {noiva} e {noivo} receberão a bênção do matrimônio. Participe conosco.','Em {local}, no dia {data}, pediremos a bênção de Deus\npara o nosso lar. Sua presença é importante.','Seja testemunha do nosso compromisso diante de Deus,\nno dia {data}, às {hora}.'],
+    frase:['O amor tudo suporta, tudo espera. Que Deus seja o centro do nosso lar.','Deus nos uniu, e o amor nos sustenta.','Construiremos o nosso lar sobre a rocha: fé, amor e perdão.','Que o Senhor abençoe a nossa união e a de todos que nos acompanham.']},
+  moderno:{tema:'sage',
+    abertura:['Simples assim: vamos casar. Nós,','Um dia, duas histórias, uma só vida. Nós,','Sem muito protocolo, com muito amor. Nós,'],
+    convite:['Venha celebrar com a gente\num dia leve, bonito e cheio de significado.','Reunir quem amamos: é tudo o que queremos.\nSua presença é o nosso presente.','{data}, {hora}, {local}.\nVenha celebrar com a gente.','{noiva} + {noivo}: {data}, às {hora}.\nSeja parte desse dia.','Um dia simples para uma história especial.\n{data}, às {hora}.'],
+    frase:['Menos é mais, e com você é tudo.','Escolher você, todos os dias.','Um sim, muitos motivos para celebrar.','Sem pressa, sem exagero, com muito amor.']}
+};
+function cvPick(a){ return a[Math.floor(Math.random()*a.length)] }
+var _MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function cvDataTxt(iso){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||''); return m?(parseInt(m[3],10)+' de '+_MESES[parseInt(m[2],10)-1]+' de '+m[1]):'' }
+function cvHoraTxt(h){ var m=/^(\d{2}):(\d{2})$/.exec(h||''); if(!m) return ''; return parseInt(m[1],10)+(m[2]==='00'?'h':'h'+m[2]) }
+function cvFmt(t,c){ return t.replace(/\{noiva\}/g,c.noiva).replace(/\{noivo\}/g,c.noivo).replace(/\{data\}/g,cvDataTxt(c.data)).replace(/\{hora\}/g,cvHoraTxt(c.hora)).replace(/\{local\}/g,c.local||'') }
+// só usa variantes cujos dados existem (ex.: sem local, ignora as frases com {local})
+function cvPickOk(arr,c){
+  var ok=arr.filter(function(t){ return !(/\{local\}/.test(t)&&!c.local) && !(/\{data\}/.test(t)&&!cvDataTxt(c.data)) });
+  return cvFmt(cvPick(ok.length?ok:arr.filter(function(t){return !/\{/.test(t)})),c);
+}
+function cvGerarLocal(estilo,c){
+  var E=CV_ESTILOS[estilo]||CV_ESTILOS.classico, hora=/^\d{2}:\d{2}$/.test(c.hora)?c.hora:'16:00', hh=parseInt(hora,10);
+  var mes=(/^\d{4}-(\d{2})-/.exec(c.data||'')||[])[1]; mes=mes?parseInt(mes,10):0;
+  var noite=hh>=17, off=noite?[0,1,2,3,5]:[0,1,2.5,4,6];
+  var nomes=['Cerimônia',noite?'Coquetel de boas-vindas':'Recepção dos convidados',noite?'Jantar':'Almoço',noite?'Festa':'Pista de dança','Encerramento'];
+  if(estilo==='divertido') nomes[3]='Festa e pista de dança';
+  if(estilo==='religioso') nomes[0]='Cerimônia religiosa';
+  var prog=[]; off.forEach(function(o,i){ var m=hh*60+(parseInt(hora.slice(3),10)||0)+Math.round(o*60); if(m<1440) prog.push({h:_addH(hora,o),t:nomes[i]}) });
+  var dicas=[
+    {e:'👗',t:'Traje',x:(noite?'Social completo.':'Passeio completo.')+' Evite branco e off-white para que a noiva brilhe.'},
+    {e:'⏰',t:'Chegada',x:'Chegue com 30 minutos de antecedência para se acomodar com calma.'},
+    {e:'🚗',t:'Transporte',x:'Combine carona ou use aplicativo para chegar sem pressa'+(c.local?' em '+c.local:'')+'.'}
+  ];
+  if(mes===12||mes===1||mes===2||mes===3) dicas.push({e:'☀️',t:'Calor',x:'É época de calor: prefira tecidos leves e lembre-se de se hidratar.'});
+  else if(mes>=6&&mes<=8) dicas.push({e:'🧥',t:'Frio',x:'À noite pode esfriar. Vale levar um casaco ou xale.'});
+  else dicas.push({e:'👶',t:'Crianças',x:'Se for levar crianças, informe na confirmação de presença.'});
+  dicas.push({e:'📸',t:'Fotos',x:estilo==='divertido'?'Capriche nas poses! Vai ter muito registro e muita risada.':'Aproveite o momento! Os fotógrafos cuidarão dos registros.'});
+  return {abertura:cvPick(E.abertura),convite:cvPickOk(E.convite,c),frase:cvPickOk(E.frase,c),tema:E.tema,programacao:prog,dicas:dicas};
+}
+function cvGerarIA(estilo,c){
+  if(!IA_WORKER||!FB.getIdToken) return Promise.reject(new Error('sem IA'));
+  return FB.getIdToken().then(function(tok){
+    return fetch(IA_WORKER.replace(/\/$/,'')+'/convite',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify({estilo:estilo,noiva:c.noiva,noivo:c.noivo,data:c.data,hora:c.hora,local:c.local})});
+  }).then(function(r){ if(!r.ok) throw new Error('IA '+r.status); return r.json() });
+}
+function cvAplicar(r){
+  var s=function(x,n){ return String(x==null?'':x).trim().slice(0,n) };
+  setVal('cv-abertura',s(r.abertura,120)); setVal('cv-convite',s(r.convite,200)); setVal('cv-frase',s(r.frase,220));
+  if(CV_TEMAS_OK.indexOf(r.tema)>=0) setVal('cv-tema',r.tema);
+  var p=document.getElementById('cv-prog'), d=document.getElementById('cv-dicas'); p.innerHTML=''; d.innerHTML='';
+  (Array.isArray(r.programacao)?r.programacao:[]).slice(0,8).forEach(function(x){ if(x&&/^\d{2}:\d{2}$/.test(x.h)&&s(x.t,60)) cvAddProg({h:x.h,t:s(x.t,60)}) });
+  (Array.isArray(r.dicas)?r.dicas:[]).slice(0,6).forEach(function(x){ if(x&&s(x.t,40)) cvAddDica({e:s(x.e,4)||'💡',t:s(x.t,40),x:s(x.x,240)}) });
+}
+function cvGerar(){
+  var g=function(id){ return (document.getElementById(id).value||'').trim() };
+  var c=coupleInfo(), dados={noiva:g('cv-noiva')||c.noiva,noivo:g('cv-noivo')||c.noivo,data:g('cv-data'),hora:g('cv-hora')||'16:00',local:g('cv-lnome')};
+  var estilo=g('cv-estilo')||'classico', btn=document.getElementById('cv-btn-gerar');
+  if(btn) btn.disabled=true; cvMsg('Gerando o convite…','info');
+  var usouIA=false;
+  (IA_WORKER?cvGerarIA(estilo,dados).then(function(r){ usouIA=true; return r }).catch(function(){ return null }):Promise.resolve(null))
+  .then(function(r){
+    cvAplicar(r||cvGerarLocal(estilo,dados));
+    cvMsg('✨ Convite gerado'+(usouIA?' com IA':'')+'! Revise os textos abaixo (você pode editar tudo) e toque em Salvar convite.',true);
+  }).catch(function(e){ cvMsg('Não foi possível gerar agora ('+((e&&e.message)||'erro')+').') })
   .then(function(){ if(btn) btn.disabled=false });
 }
 
@@ -4375,8 +4472,14 @@ function adTab(t){
 }
 function adLoad(){
   var el=document.getElementById('ad-stats'); el.innerHTML='<div class="empty" style="grid-column:1/-1">Carregando…</div>';
-  FB.adminLoad().then(function(r){ AD.couples=r.couples; AD.users=r.users; AD.anns=r.anns; adRender(); })
-   .catch(function(e){ el.innerHTML='<div class="empty" style="grid-column:1/-1">Não foi possível carregar ('+esc((e&&e.code)||(e&&e.message)||'erro')+').<br>Publique as regras novas do Firestore (firestore.rules) e confirme que você entrou com o e-mail de administrador.</div>'; });
+  var er=document.getElementById('ad-err'); if(er) er.innerHTML='';
+  FB.adminLoad().then(function(r){
+    AD.couples=r.couples; AD.users=r.users; AD.anns=r.anns; adRender();
+    if(er&&r.erros&&r.erros.length){
+      er.innerHTML='⚠ Parte dos dados não carregou:<br>'+r.erros.map(function(x){return esc(x)}).join('<br>')+
+        '<br><span style="color:var(--txt2)">Se aparecer “permission-denied”, publique o firestore.rules no Firebase e confirme que entrou com o e-mail de administrador. Se aparecer um link de índice, abra-o e clique em criar.</span>';
+    }
+  }).catch(function(e){ el.innerHTML='<div class="empty" style="grid-column:1/-1">Não foi possível carregar ('+esc((e&&e.code)||(e&&e.message)||'erro')+').</div>'; });
 }
 function adRender(){ adRenderStats(); adRenderList(); adRenderAnns(); }
 function adMoney(n){ return 'R$ '+(Number(n)||0).toLocaleString('pt-BR') }
@@ -4644,21 +4747,28 @@ window.FB = {
   watchAnnouncements() {
     if (unsubAnn) return;
     const ms = (t) => (t && t.toMillis) ? t.toMillis() : Date.now();
-    unsubAnn = onSnapshot(query(collection(db, "announcements"), orderBy("createdAt", "desc")),
-      (snap) => window.onAnnouncements && window.onAnnouncements(snap.docs.map(d => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) }))),
+    unsubAnn = onSnapshot(collection(db, "announcements"),
+      (snap) => window.onAnnouncements && window.onAnnouncements(snap.docs.map(d => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) })).sort((p, q) => q.createdAt - p.createdAt)),
       (e) => console.warn("Avisos:", e));
   },
   async adminLoad() {
     const ms = (t) => (t && t.toMillis) ? t.toMillis() : 0;
+    const erros = [];
+    const tenta = async (nome, fn, vazio) => {
+      try { return await fn(); }
+      catch (e) { console.error("Admin (" + nome + "):", e); erros.push(nome + ": " + (e.code || "erro") + " — " + String(e.message || "").slice(0, 300)); return vazio; }
+    };
+    // sem orderBy e sem contagem no servidor: nada aqui exige índice; a ordenação é feita no app
     const [w, u, a] = await Promise.all([
-      getDocs(collection(db, "weddings")),
-      getCountFromServer(collection(db, "users")),
-      getDocs(query(collection(db, "announcements"), orderBy("createdAt", "desc")))
+      tenta("casais", () => getDocs(collection(db, "weddings")), null),
+      tenta("usuários", () => getDocs(collection(db, "users")), null),
+      tenta("avisos", () => getDocs(collection(db, "announcements")), null)
     ]);
     return {
-      couples: w.docs.map(d => { const x = d.data(); return { ...x, id: d.id, createdAt: ms(x.createdAt), lastActive: ms(x.lastActive) }; }),
-      users: u.data().count,
-      anns: a.docs.map(d => { const x = d.data(); return { ...x, id: d.id, createdAt: ms(x.createdAt) }; })
+      couples: w ? w.docs.map(d => { const x = d.data(); return { ...x, id: d.id, createdAt: ms(x.createdAt), lastActive: ms(x.lastActive) }; }) : [],
+      users: u ? u.size : 0,
+      anns: a ? a.docs.map(d => { const x = d.data(); return { ...x, id: d.id, createdAt: ms(x.createdAt) }; }).sort((p, q) => q.createdAt - p.createdAt) : [],
+      erros
     };
   },
   annSave(o) { return addDoc(collection(db, "announcements"), { ...o, createdAt: serverTimestamp() }); },
@@ -4705,6 +4815,7 @@ window.FB = {
   },
   deleteGuest(id) { return deleteDoc(doc(wcol(), "guest_" + id)); },
   deleteRsvp(id) { return deleteDoc(doc(rsvpCol(), id)); },
+  getIdToken() { return auth.currentUser ? auth.currentUser.getIdToken() : Promise.reject(new Error('sem login')); },
   async getConvite() { const s = await getDoc(doc(db, "convites", wid)); return s.exists() ? s.data() : null; },
   saveConvite(o) { const { __saved, ...c } = o; return setDoc(doc(db, "convites", wid), { ...c, updatedAt: serverTimestamp() }); },
   removeDefaultGuests() { return updateDoc(dataRef(), { defaultGuests: deleteField() }); },
