@@ -78,6 +78,15 @@ service cloud.firestore {
         allow read, write: if inWedding(w);
         allow read: if isAdmin();
       }
+
+      // Respostas do convite virtual deste casal: o convidado só cria; o casal lê e apaga
+      match /rsvps/{id} {
+        allow create: if validRsvp()
+                      && exists(/databases/$(database)/documents/convites/$(w))
+                      && get(/databases/$(database)/documents/convites/$(w)).data.get('ativo', true) == true;
+        allow read, delete: if inWedding(w) || isAdmin();
+        allow update: if false;
+      }
     }
 
     // ───────── Casal original (dados em wedding/*) ─────────
@@ -89,32 +98,54 @@ service cloud.firestore {
 
     // ───────── Respostas do convite (página pública convite.html) ─────────
     // Convidados (sem login) só podem CRIAR uma resposta válida.
+    function validRsvp() {
+      return request.resource.data.keys().hasOnly(
+               ['nome','status','acompanhantes','acompanhantesNomes','lado','crianca','origem','restricao','mensagem','createdAt'])
+          && request.resource.data.nome is string
+          && request.resource.data.nome.size() >= 3
+          && request.resource.data.nome.size() <= 80
+          && request.resource.data.status in ['Confirmado','Recusou']
+          && request.resource.data.acompanhantes is int
+          && request.resource.data.acompanhantes >= 0
+          && request.resource.data.acompanhantes <= 10
+          && (!('acompanhantesNomes' in request.resource.data)
+              || (request.resource.data.acompanhantesNomes is string
+                  && request.resource.data.acompanhantesNomes.size() <= 700))
+          && (!('lado' in request.resource.data)
+              || request.resource.data.lado in ['noiva','noivo'])
+          && (!('crianca' in request.resource.data)
+              || request.resource.data.crianca is bool)
+          && (!('origem' in request.resource.data)
+              || request.resource.data.origem in ['cartao','virtual','link'])
+          && request.resource.data.restricao is string
+          && request.resource.data.restricao.size() <= 200
+          && request.resource.data.mensagem is string
+          && request.resource.data.mensagem.size() <= 500
+          && request.resource.data.createdAt == request.time;
+    }
+
+    // Casal original (coleção raiz)
     match /rsvps/{id} {
-      allow create: if request.resource.data.keys().hasOnly(
-                         ['nome','status','acompanhantes','acompanhantesNomes','lado','crianca','origem','restricao','mensagem','createdAt'])
-                    && request.resource.data.nome is string
-                    && request.resource.data.nome.size() >= 3
-                    && request.resource.data.nome.size() <= 80
-                    && request.resource.data.status in ['Confirmado','Recusou']
-                    && request.resource.data.acompanhantes is int
-                    && request.resource.data.acompanhantes >= 0
-                    && request.resource.data.acompanhantes <= 10
-                    && (!('acompanhantesNomes' in request.resource.data)
-                        || (request.resource.data.acompanhantesNomes is string
-                            && request.resource.data.acompanhantesNomes.size() <= 700))
-                    && (!('lado' in request.resource.data)
-                        || request.resource.data.lado in ['noiva','noivo'])
-                    && (!('crianca' in request.resource.data)
-                        || request.resource.data.crianca is bool)
-                    && (!('origem' in request.resource.data)
-                        || request.resource.data.origem in ['cartao','virtual','link'])
-                    && request.resource.data.restricao is string
-                    && request.resource.data.restricao.size() <= 200
-                    && request.resource.data.mensagem is string
-                    && request.resource.data.mensagem.size() <= 500
-                    && request.resource.data.createdAt == request.time;
+      allow create: if validRsvp();
       allow read, delete: if inWedding('legacy') || isAdmin();
       allow update: if false;
+    }
+
+    // ───────── Convite virtual de cada casal ─────────
+    // Qualquer pessoa com o link (id não adivinhável) pode ABRIR o convite; só o casal edita.
+    match /convites/{w} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if inWedding(w)
+                            && request.resource.data.keys().hasOnly(
+                                 ['noiva','noivo','data','hora','abertura','convite','frase','local','confirmarAte',
+                                  'presentesUrl','programacao','dicas','fotos','tema','ativo','updatedAt'])
+                            && request.resource.data.noiva is string && request.resource.data.noiva.size() <= 40
+                            && request.resource.data.noivo is string && request.resource.data.noivo.size() <= 40
+                            && request.resource.data.programacao.size() <= 15
+                            && request.resource.data.dicas.size() <= 12
+                            && request.resource.data.fotos.size() <= 4;
+      allow delete: if inWedding(w);
     }
 
     // ───────── Anúncios, alertas, sugestões e avisos do administrador ─────────

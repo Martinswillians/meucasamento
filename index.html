@@ -504,7 +504,15 @@ body.drag-active{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .qr-cv{width:100%;max-width:240px;height:auto;display:block;margin:12px auto;border-radius:8px;background:#fff}
 
 /* ── Múltiplos casais, painel do administrador, avisos ── */
-body.notlegacy #btn-convite,body.notlegacy .dr-item[data-page="convite"],body.notlegacy #pg-convite{display:none!important}
+.cv-sec{border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 11px;margin-bottom:8px}
+.cv-sec summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--txt)}
+.cv-sec>div,.cv-sec>.f-lbl:first-of-type{margin-top:8px}
+.cv-row{display:flex;gap:6px;margin-bottom:6px;align-items:flex-start}
+.cv-row .f-inp,.cv-row textarea{margin:0;min-width:0}
+.cv-x{flex:none;width:32px;height:38px;border:1px solid var(--border2);background:none;color:#f87171;border-radius:var(--radius-sm);cursor:pointer;font-size:16px}
+.cv-th{position:relative;display:inline-block;margin:4px 8px 4px 0}
+.cv-th img{width:72px;height:94px;object-fit:cover;border-radius:6px;display:block}
+.cv-th button{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:none;background:#e24b4a;color:#fff;cursor:pointer;font-size:13px;line-height:1}
 #admin-app{display:none;flex-direction:column;min-height:100vh}
 body.admin-mode #admin-app{display:flex}
 .ad-body{padding:14px 14px 40px;max-width:900px;width:100%;margin:0 auto}
@@ -740,7 +748,44 @@ body.admin-mode #admin-app{display:flex}
     <!-- CONVITE VIRTUAL -->
     <div class="pg" id="pg-convite">
       <div class="sec-hdr"><span class="sec-ttl">💌 Convite virtual</span></div>
-      <div class="est-hint">Veja o convite como seus convidados verão e use o link ou os QR Codes para divulgar. As confirmações chegam em <b>Convidados → 📥 Convite</b>.</div>
+      <div class="card" id="cv-editor" style="margin-bottom:12px">
+        <div class="nm" style="margin-bottom:4px">✏️ Editar o convite</div>
+        <div class="sub" id="cv-status" style="margin-bottom:10px">Carregando…</div>
+        <details class="cv-sec" open><summary>👫 Casal, data e hora</summary>
+          <div class="f-grid2"><div><div class="f-lbl">Nome da noiva</div><input class="f-inp" id="cv-noiva" maxlength="40"></div><div><div class="f-lbl">Nome do noivo</div><input class="f-inp" id="cv-noivo" maxlength="40"></div></div>
+          <div class="f-grid2"><div><div class="f-lbl">Data do casamento</div><input class="f-inp" id="cv-data" type="date"></div><div><div class="f-lbl">Hora da cerimônia</div><input class="f-inp" id="cv-hora" type="time"></div></div>
+          <div class="f-lbl">Confirmar presença até (opcional)</div><input class="f-inp" id="cv-ate" type="date">
+        </details>
+        <details class="cv-sec"><summary>📝 Textos do convite</summary>
+          <div class="f-lbl">Abertura</div><input class="f-inp" id="cv-abertura" maxlength="120">
+          <div class="f-lbl">Texto do convite</div><textarea class="ad-ta" id="cv-convite" maxlength="200" style="min-height:60px"></textarea>
+          <div class="f-lbl">Frase de “Nossa história”</div><textarea class="ad-ta" id="cv-frase" maxlength="220" style="min-height:60px"></textarea>
+        </details>
+        <details class="cv-sec"><summary>📍 Local</summary>
+          <div class="f-lbl">Nome do local</div><input class="f-inp" id="cv-lnome" maxlength="80">
+          <div class="f-lbl">Endereço</div><input class="f-inp" id="cv-lend" maxlength="160">
+          <div class="f-lbl">Link do mapa (opcional; vazio = busca pelo endereço)</div><input class="f-inp" id="cv-lmapa" maxlength="300" placeholder="https://maps.google.com/...">
+        </details>
+        <details class="cv-sec"><summary>🕒 Programação</summary>
+          <div id="cv-prog"></div><button class="btn-sm" onclick="cvAddProg()">+ Adicionar horário</button>
+        </details>
+        <details class="cv-sec"><summary>💡 Dicas para os convidados</summary>
+          <div id="cv-dicas"></div><button class="btn-sm" onclick="cvAddDica()">+ Adicionar dica</button>
+        </details>
+        <details class="cv-sec"><summary>🖼 Fotos, cores e presentes</summary>
+          <div class="f-lbl">Fotos do casal (até 4)</div>
+          <div id="cv-fotos"></div>
+          <input type="file" id="cv-file" accept="image/*" multiple style="display:none" onchange="cvAddFotos(this)">
+          <button class="btn-sm" onclick="document.getElementById('cv-file').click()">+ Adicionar foto</button>
+          <div class="f-lbl" style="margin-top:12px">Cores do convite</div>
+          <select class="f-sel" id="cv-tema"><option value="dourado">✨ Dourado clássico</option><option value="rose">🌸 Rosé</option><option value="sage">🌿 Verde sálvia</option><option value="azul">💙 Azul</option><option value="vinho">🍷 Vinho</option></select>
+          <div class="f-lbl">Link da lista de presentes (opcional)</div><input class="f-inp" id="cv-presentes" maxlength="300" placeholder="https://...">
+        </details>
+        <button class="btn-save" onclick="cvSave()">💾 Salvar convite</button>
+        <button class="btn-cancel2" onclick="abrirConvite()">👁 Ver como o convidado vê</button>
+        <div id="cv-msg" class="sub" style="margin-top:6px"></div>
+      </div>
+      <div class="est-hint">Edite acima, veja como os convidados verão e use o link ou os QR Codes para divulgar (salve antes de enviar). As confirmações chegam em <b>Convidados → 📥 Convite</b>.</div>
       <div class="est-grid" style="margin-bottom:8px">
         <div class="card" style="margin-bottom:0">
           <div class="nm">👁 Ver o convite</div>
@@ -2357,7 +2402,7 @@ window.onAuthChanged=function(profile){
     clearTimeout(_saveTimer); _saveTimer=null;
     currentUser=null; cloudLoaded=false; appEntered=false; _lastSent={};
     _gWatch=false; guestsLoaded=false; _gSent={}; _gDirty={}; _gLast=null; _gMigrating=false; _gKnown={}; _legClean=false; _hasLegacyArr=false;
-    state=clone(defaultState); logs=[]; ANN=[]; _sumLast='';
+    state=clone(defaultState); logs=[]; ANN=[]; _sumLast=''; CV=null;
     document.body.classList.remove('admin-mode','notlegacy');
     closeProfile(); closeOv('edit-profile-modal');
     document.getElementById('main-app').style.display='none';document.body.classList.remove('in-app');
@@ -3309,9 +3354,12 @@ function editGuest(i){
 // ═══════════════════════════════════════════════════
 //  CONVITE VIRTUAL — link e QR Codes para os noivos
 // ═══════════════════════════════════════════════════
-var CONVITE_URL='https://martinswillians.github.io/meucasamento/convite';
+var CONVITE_URL='https://martinswillians.github.io/meucasamento/convite.html';
 var MONO_IMG=null;
-function conviteLink(o){ return CONVITE_URL+(o?'?o='+o:'') }
+function conviteLink(o,extra){
+  var q=['c='+encodeURIComponent((currentUser&&currentUser.wid)||'')]; if(o) q.push('o='+o); if(extra) q.push(extra);
+  return CONVITE_URL+'?'+q.join('&');
+}
 function drawQR(canvas,url,px){
   var ctx=canvas.getContext&&canvas.getContext('2d'); if(!ctx||typeof qrcode!=='function') return false;
   var qr=qrcode(0,'H'); qr.addData(url); qr.make();
@@ -3322,21 +3370,20 @@ function drawQR(canvas,url,px){
   var L=size*0.17, ring=L*1.18, cx=size/2;
   ctx.beginPath(); ctx.arc(cx,cx,ring/2,0,Math.PI*2); ctx.fillStyle='#fff'; ctx.fill();
   ctx.lineWidth=Math.max(2,size/330); ctx.strokeStyle='#b8934a'; ctx.stroke();
-  if(MONO_IMG&&MONO_IMG.complete&&MONO_IMG.naturalWidth){
-    var mw=L*0.95, mh=mw*MONO_IMG.naturalHeight/MONO_IMG.naturalWidth; ctx.drawImage(MONO_IMG,cx-mw/2,cx-mh/2,mw,mh);
-  }
+  var ci=coupleInfo(), ini=((ci.noiva[0]||'')+'&'+(ci.noivo[0]||'')).toUpperCase();
+  ctx.fillStyle='#b8934a'; ctx.font='600 '+Math.round(L*0.5)+'px Georgia,serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(ini,cx,cx);
   return true;
 }
 function renderConvite(){
   var set=function(id,val){ var e=document.getElementById(id); if(e) e.value=val };
   set('cv-link-ver',conviteLink('')); set('cv-link-env',conviteLink('virtual')); set('cv-link-cartao',conviteLink('cartao'));
-  if(!MONO_IMG){ MONO_IMG=new Image(); MONO_IMG.onload=renderConvite; MONO_IMG.src=MONO_B64; }
+  cvLoad();
   [['qr-cartao-cv','cartao'],['qr-virtual-cv','virtual']].forEach(function(x){
     var cv=document.getElementById(x[0]); if(cv) drawQR(cv,conviteLink(x[1]),1200);
   });
 }
 // abre na mesma janela (no app instalado não há botão de voltar do navegador); o convite mostra "← Voltar ao app"
-function abrirConvite(){ location.href=conviteLink('')+'?app=1' }
+function abrirConvite(){ location.href=conviteLink('','app=1') }
 function copiarConvite(o){
   var url=conviteLink(o);
   var ok=function(){ showToast('✅ Link copiado!') };
@@ -3344,12 +3391,121 @@ function copiarConvite(o){
   else prompt('Copie o link:',url);
 }
 function zapConvite(){
-  var txt='Convite de casamento Poliana & Willians 💍\nAbra o convite e confirme sua presença até 01/02/2027:\n'+conviteLink('virtual');
+  var c=CV||cvDefaults();
+  var txt='Convite de casamento '+c.noiva+' & '+c.noivo+' 💍\nAbra o convite e confirme sua presença'+(c.confirmarAte?' até '+c.confirmarAte.split('-').reverse().join('/'):'')+':\n'+conviteLink('virtual');
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');
 }
 function baixarQR(o){
   var cv=document.getElementById(o==='cartao'?'qr-cartao-cv':'qr-virtual-cv'); if(!cv||!cv.toBlob){ alert('Não foi possível gerar a imagem neste navegador.'); return }
   cv.toBlob(function(b){ if(b) downloadBlob(b,'qr-convite-'+o+'.png') },'image/png');
+}
+
+// ═══════════════════════════════════════════════════
+//  EDITOR DO CONVITE (os noivos editam; o convite.html lê de convites/{id do casal})
+// ═══════════════════════════════════════════════════
+var CV=null;
+function _p2(n){ return (n<10?'0':'')+n }
+function _addH(hhmm,h){ var p=(hhmm||'16:00').split(':'); var m=(((+p[0]||0)*60+(+p[1]||0)+Math.round(h*60))%1440+1440)%1440; return _p2(Math.floor(m/60))+':'+_p2(m%60) }
+function cvDefaults(){
+  var c=coupleInfo(), ev=state.evento||{}, sp=state.espaco||{};
+  var hora=/^\d{2}:\d{2}$/.test(sp.hora||'')?sp.hora:'16:00';
+  return {
+    noiva:c.noiva, noivo:c.noivo, data:ev.religioso||ev.civil||'', hora:hora,
+    abertura:'Com a bênção de Deus e de nossos pais, nós,',
+    convite:'Convidamos você para esse momento especial,\no nosso casamento.',
+    frase:'Diante de Deus e das pessoas que amamos, escolheremos um ao outro para sempre.',
+    local:{nome:sp.nome||'',endereco:sp.end||'',mapa:''}, confirmarAte:'', presentesUrl:'',
+    programacao:[[hora,'Cerimônia'],[_addH(hora,1),'Coquetel'],[_addH(hora,2.5),'Recepção'],[_addH(hora,4),'Jantar'],[_addH(hora,6),'Festa']],
+    dicas:[['👗','Traje','Passeio completo. Evite branco e off-white para que a noiva brilhe.'],['⏰','Chegada','Chegue com 30 minutos de antecedência.'],['🚗','Transporte','Combine carona ou use aplicativo para chegar sem pressa.'],['📸','Fotos','Aproveite o momento! Os fotógrafos cuidarão dos registros.']],
+    fotos:[], tema:'dourado', ativo:true
+  };
+}
+function cvMsg(t,ok){ var m=document.getElementById('cv-msg'); if(m){ m.textContent=t; m.style.color=ok?'#4ecba0':'#f87171' } }
+function cvLoad(force){
+  if(!window.FB||!FB.getConvite||!currentUser||!currentUser.wid) return Promise.resolve();
+  if(CV&&!force){ cvFill(); return Promise.resolve() }
+  return FB.getConvite().then(function(d){
+    if(d){ CV=d; CV.__saved=true; return }
+    CV=cvDefaults();   // primeira vez: cria o convite já pronto para editar e enviar
+    return FB.saveConvite(CV).then(function(){ CV.__saved=true });
+  }).then(function(){ cvFill() }).catch(function(e){
+    var st=document.getElementById('cv-status'); if(st) st.textContent='Não foi possível carregar o convite ('+((e&&e.code)||'erro')+'). Confira se as regras do Firestore foram publicadas.';
+  });
+}
+function cvFill(){
+  if(!CV) return;
+  var set=function(id,v){ var e=document.getElementById(id); if(e&&document.activeElement!==e) e.value=v==null?'':v };
+  set('cv-noiva',CV.noiva); set('cv-noivo',CV.noivo); set('cv-data',CV.data); set('cv-hora',CV.hora); set('cv-ate',CV.confirmarAte);
+  set('cv-abertura',CV.abertura); set('cv-convite',CV.convite); set('cv-frase',CV.frase);
+  var L=CV.local||{}; set('cv-lnome',L.nome); set('cv-lend',L.endereco); set('cv-lmapa',L.mapa);
+  set('cv-tema',CV.tema||'dourado'); set('cv-presentes',CV.presentesUrl);
+  var p=document.getElementById('cv-prog'); if(p&&!p.children.length) (CV.programacao||[]).forEach(function(x){ cvAddProg(x) });
+  var d=document.getElementById('cv-dicas'); if(d&&!d.children.length) (CV.dicas||[]).forEach(function(x){ cvAddDica(x) });
+  cvRenderFotos();
+  var st=document.getElementById('cv-status'); if(st) st.textContent=CV.__saved?'✓ Convite publicado. Os links e QR Codes abaixo já funcionam; depois de editar, toque em Salvar.':'Ainda não salvo.';
+}
+function cvAddProg(x){
+  var r=document.createElement('div'); r.className='cv-row';
+  r.innerHTML='<input class="f-inp cvp-h" type="time" style="width:112px;flex:none"><input class="f-inp cvp-t" maxlength="60" placeholder="Ex: Cerimônia"><button class="cv-x" type="button" onclick="this.parentNode.remove()" aria-label="Remover">×</button>';
+  r.querySelector('.cvp-h').value=(x&&x[0])||''; r.querySelector('.cvp-t').value=(x&&x[1])||'';
+  document.getElementById('cv-prog').appendChild(r);
+}
+function cvAddDica(x){
+  var r=document.createElement('div'); r.className='cv-row';
+  r.innerHTML='<input class="f-inp cvd-e" maxlength="4" style="width:48px;flex:none;text-align:center" placeholder="🙂"><div style="flex:1;min-width:0"><input class="f-inp cvd-t" maxlength="40" placeholder="Título (ex: Traje)" style="margin-bottom:6px"><textarea class="ad-ta cvd-x" maxlength="240" placeholder="Texto da dica" style="min-height:54px;margin:0"></textarea></div><button class="cv-x" type="button" onclick="this.parentNode.remove()" aria-label="Remover">×</button>';
+  r.querySelector('.cvd-e').value=(x&&x[0])||''; r.querySelector('.cvd-t').value=(x&&x[1])||''; r.querySelector('.cvd-x').value=(x&&x[2])||'';
+  document.getElementById('cv-dicas').appendChild(r);
+}
+function cvRenderFotos(){
+  var el=document.getElementById('cv-fotos'); if(!el||!CV) return;
+  el.innerHTML=(CV.fotos||[]).map(function(u,i){ return '<span class="cv-th"><img src="'+u+'" alt=""><button type="button" onclick="cvDelFoto('+i+')" aria-label="Remover foto">×</button></span>' }).join('');
+}
+function cvDelFoto(i){ CV.fotos.splice(i,1); cvRenderFotos() }
+function cvResize(file,cb){
+  var r=new FileReader();
+  r.onload=function(){ var img=new Image(); img.onload=function(){
+    var sc=Math.min(1,900/Math.max(img.width,img.height)), c=document.createElement('canvas');
+    c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    cb(c.toDataURL('image/jpeg',0.72));
+  }; img.src=r.result };
+  r.readAsDataURL(file);
+}
+function cvAddFotos(inp){
+  if(!CV) return; CV.fotos=CV.fotos||[];
+  var room=4-CV.fotos.length, files=Array.prototype.slice.call(inp.files||[]).filter(function(f){return /^image\//.test(f.type)});
+  if(room<=0){ cvMsg('O máximo é de 4 fotos.'); inp.value=''; return }
+  files.slice(0,room).forEach(function(f){ cvResize(f,function(url){ CV.fotos.push(url); cvRenderFotos() }) });
+  inp.value='';
+}
+function cvCollect(){
+  var g=function(id){ return (document.getElementById(id).value||'').trim() };
+  var prog=[], dicas=[];
+  document.querySelectorAll('#cv-prog .cv-row').forEach(function(r){ var h=r.querySelector('.cvp-h').value, t=r.querySelector('.cvp-t').value.trim(); if(h&&t) prog.push([h,t]) });
+  prog.sort(function(a,b){ return a[0]<b[0]?-1:a[0]>b[0]?1:0 });
+  document.querySelectorAll('#cv-dicas .cv-row').forEach(function(r){ var e=r.querySelector('.cvd-e').value.trim(), t=r.querySelector('.cvd-t').value.trim(), x=r.querySelector('.cvd-x').value.trim(); if(t||x) dicas.push([e||'💡',t,x]) });
+  return {
+    noiva:g('cv-noiva'), noivo:g('cv-noivo'), data:g('cv-data'), hora:g('cv-hora'), confirmarAte:g('cv-ate'),
+    abertura:g('cv-abertura'), convite:g('cv-convite'), frase:g('cv-frase'),
+    local:{nome:g('cv-lnome'),endereco:g('cv-lend'),mapa:g('cv-lmapa')},
+    programacao:prog, dicas:dicas, fotos:(CV&&CV.fotos)||[], tema:g('cv-tema')||'dourado', presentesUrl:g('cv-presentes'), ativo:true
+  };
+}
+function cvSave(){
+  if(!CV) return;
+  var o=cvCollect();
+  if(!o.noiva||!o.noivo){ cvMsg('Informe o nome da noiva e do noivo.'); return }
+  if(!o.data){ cvMsg('Informe a data do casamento.'); return }
+  if(!/^\d{2}:\d{2}$/.test(o.hora)){ cvMsg('Informe a hora da cerimônia.'); return }
+  if(o.presentesUrl&&!/^https?:\/\//i.test(o.presentesUrl)){ cvMsg('O link de presentes precisa começar com http:// ou https://'); return }
+  if(o.local.mapa&&!/^https?:\/\//i.test(o.local.mapa)){ cvMsg('O link do mapa precisa começar com http:// ou https://'); return }
+  if(JSON.stringify(o).length>900000){ cvMsg('As fotos deixaram o convite pesado demais. Remova uma foto e tente de novo.'); return }
+  FB.saveConvite(o).then(function(){
+    o.__saved=true; CV=o;
+    var ev=state.evento=state.evento||{civil:'',religioso:''};
+    if(!ev.civil&&!ev.religioso){ ev.religioso=o.data; saveState(); updateEventUI(); }
+    cvMsg('✓ Convite salvo! Quem abrir o link já vê a versão nova.',true);
+    var st=document.getElementById('cv-status'); if(st) st.textContent='✓ Convite publicado.';
+  }).catch(function(e){ cvMsg('Não foi possível salvar ('+((e&&e.code)||'erro')+').') });
 }
 
 // ═══════════════════════════════════════════════════
@@ -3420,7 +3576,6 @@ function autoLinkRsvps(){
   return n;
 }
 function loadRsvps(silent){
-  if(!isLegacy()) return Promise.resolve();
   if(!window.FB||!FB.listRsvps||!cloudLoaded){ if(silent!==true) alert('Ainda carregando. Tente de novo em instantes.'); return Promise.resolve() }
   return FB.listRsvps().then(function(list){
     rsvpCache=list.map(normRsvp).sort(function(a,b){return (a.ts||0)-(b.ts||0)});
@@ -4317,6 +4472,8 @@ let wid = null;
 const wcol = () => wid === "legacy" ? collection(db, "wedding") : collection(db, "weddings", wid, "wedding");
 const dataRef = () => doc(wcol(), "main");
 const weddingRef = (w) => doc(db, "weddings", w);
+// respostas do convite: casal original em "rsvps"; demais em weddings/{id}/rsvps
+const rsvpCol = () => wid === "legacy" ? collection(db, "rsvps") : collection(db, "weddings", wid, "rsvps");
 let pendingPlan = null;
 let unsubAnn = null;
 const userRef = (uid) => doc(db, "users", uid);
@@ -4492,7 +4649,7 @@ window.FB = {
     }
   },
   async listRsvps() {
-    const snap = await getDocs(query(collection(db, "rsvps"), orderBy("createdAt")));
+    const snap = await getDocs(query(rsvpCol(), orderBy("createdAt")));
     return snap.docs.map(d => { const x = d.data(); const ts = (x.createdAt && x.createdAt.toMillis) ? x.createdAt.toMillis() : 0; delete x.createdAt; return { id: d.id, ...x, ts }; });
   },
   async readMain() { const s = await getDoc(dataRef()); return s.exists() ? s.data() : null; },
@@ -4505,7 +4662,9 @@ window.FB = {
     return setDoc(doc(wcol(), "guest_" + g.id), { ...g, kind: "guest", uby: auth.currentUser ? auth.currentUser.uid : null, at: serverTimestamp() });
   },
   deleteGuest(id) { return deleteDoc(doc(wcol(), "guest_" + id)); },
-  deleteRsvp(id) { return deleteDoc(doc(db, "rsvps", id)); },
+  deleteRsvp(id) { return deleteDoc(doc(rsvpCol(), id)); },
+  async getConvite() { const s = await getDoc(doc(db, "convites", wid)); return s.exists() ? s.data() : null; },
+  saveConvite(o) { const { __saved, ...c } = o; return setDoc(doc(db, "convites", wid), { ...c, updatedAt: serverTimestamp() }); },
   removeDefaultGuests() { return updateDoc(dataRef(), { defaultGuests: deleteField() }); },
   resetPassword(email) { return sendPasswordResetEmail(auth, email); },
   logout() { return signOut(auth); },
