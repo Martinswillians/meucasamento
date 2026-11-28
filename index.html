@@ -781,9 +781,10 @@ body.admin-mode #admin-app{display:flex}
           <select class="f-sel" id="cv-tema"><option value="dourado">✨ Dourado clássico</option><option value="rose">🌸 Rosé</option><option value="sage">🌿 Verde sálvia</option><option value="azul">💙 Azul</option><option value="vinho">🍷 Vinho</option></select>
           <div class="f-lbl">Link da lista de presentes (opcional)</div><input class="f-inp" id="cv-presentes" maxlength="300" placeholder="https://...">
         </details>
-        <button class="btn-save" onclick="cvSave()">💾 Salvar convite</button>
+        <div id="cv-msg" class="sub" style="margin:10px 0 6px;font-size:13px;font-weight:600"></div>
+        <button class="btn-save" id="cv-btn-save" onclick="cvSave()">💾 Salvar convite</button>
         <button class="btn-cancel2" onclick="abrirConvite()">👁 Ver como o convidado vê</button>
-        <div id="cv-msg" class="sub" style="margin-top:6px"></div>
+        <div class="sub" style="margin-top:6px">Fotos são opcionais: o convite funciona normalmente sem nenhuma.</div>
       </div>
       <div class="est-hint">Edite acima, veja como os convidados verão e use o link ou os QR Codes para divulgar (salve antes de enviar). As confirmações chegam em <b>Convidados → 📥 Convite</b>.</div>
       <div class="est-grid" style="margin-bottom:8px">
@@ -3383,7 +3384,10 @@ function renderConvite(){
   });
 }
 // abre na mesma janela (no app instalado não há botão de voltar do navegador); o convite mostra "← Voltar ao app"
-function abrirConvite(){ location.href=conviteLink('','app=1') }
+function abrirConvite(){
+  if(!CV||!CV.__saved){ alert('Salve o convite primeiro (botão "Salvar convite") para poder visualizar.'); return }
+  location.href=conviteLink('','app=1');
+}
 function copiarConvite(o){
   var url=conviteLink(o);
   var ok=function(){ showToast('✅ Link copiado!') };
@@ -3420,16 +3424,30 @@ function cvDefaults(){
     fotos:[], tema:'dourado', ativo:true
   };
 }
-function cvMsg(t,ok){ var m=document.getElementById('cv-msg'); if(m){ m.textContent=t; m.style.color=ok?'#4ecba0':'#f87171' } }
+function cvMsg(t,ok){
+  var m=document.getElementById('cv-msg'); if(!m) return;
+  m.textContent=t; m.style.color=ok===true?'#4ecba0':(ok==='info'?'var(--txt2)':'#f87171');
+  try{ m.scrollIntoView({block:'center',behavior:'smooth'}) }catch(e){}
+}
+function cvErr(e){
+  var c=(e&&e.code)||'';
+  if(c==='permission-denied') return 'Sem permissão para gravar. No Firebase, abra Firestore → Regras, cole o conteúdo do arquivo firestore.rules e clique em Publicar. (permission-denied)';
+  if(c==='unavailable'||c==='failed-precondition') return 'Sem conexão com o servidor agora. Verifique a internet e tente de novo. ('+c+')';
+  if(c==='invalid-argument'||/size|large|exceed/i.test((e&&e.message)||'')) return 'O convite ficou grande demais para gravar. Remova as fotos e salve de novo.';
+  return 'Não foi possível salvar ('+(c||(e&&e.message)||'erro')+').';
+}
 function cvLoad(force){
   if(!window.FB||!FB.getConvite||!currentUser||!currentUser.wid) return Promise.resolve();
   if(CV&&!force){ cvFill(); return Promise.resolve() }
   return FB.getConvite().then(function(d){
     if(d){ CV=d; CV.__saved=true; return }
-    CV=cvDefaults();   // primeira vez: cria o convite já pronto para editar e enviar
-    return FB.saveConvite(CV).then(function(){ CV.__saved=true });
+    CV=cvDefaults(); CV.__saved=false;   // primeira vez: cria o convite já pronto para editar e enviar
+    return FB.saveConvite(CV).then(function(){ CV.__saved=true }).catch(function(e){
+      var st=document.getElementById('cv-status'); if(st){ st.textContent='⚠ Convite ainda não publicado. '+cvErr(e); st.style.color='#f87171' }
+    });
   }).then(function(){ cvFill() }).catch(function(e){
-    var st=document.getElementById('cv-status'); if(st) st.textContent='Não foi possível carregar o convite ('+((e&&e.code)||'erro')+'). Confira se as regras do Firestore foram publicadas.';
+    var st=document.getElementById('cv-status'); if(st){ st.textContent='⚠ Não foi possível carregar o convite. '+cvErr(e); st.style.color='#f87171' }
+    if(!CV){ CV=cvDefaults(); CV.__saved=false; cvFill(); }
   });
 }
 function cvFill(){
@@ -3442,7 +3460,7 @@ function cvFill(){
   var p=document.getElementById('cv-prog'); if(p&&!p.children.length) (CV.programacao||[]).forEach(function(x){ cvAddProg(x) });
   var d=document.getElementById('cv-dicas'); if(d&&!d.children.length) (CV.dicas||[]).forEach(function(x){ cvAddDica(x) });
   cvRenderFotos();
-  var st=document.getElementById('cv-status'); if(st) st.textContent=CV.__saved?'✓ Convite publicado. Os links e QR Codes abaixo já funcionam; depois de editar, toque em Salvar.':'Ainda não salvo.';
+  var st=document.getElementById('cv-status'); if(st&&CV.__saved){ st.textContent='✓ Convite publicado. Os links e QR Codes abaixo já funcionam; depois de editar, toque em Salvar.'; st.style.color='' }
 }
 function cvAddProg(x){
   var r=document.createElement('div'); r.className='cv-row';
@@ -3461,20 +3479,37 @@ function cvRenderFotos(){
   el.innerHTML=(CV.fotos||[]).map(function(u,i){ return '<span class="cv-th"><img src="'+u+'" alt=""><button type="button" onclick="cvDelFoto('+i+')" aria-label="Remover foto">×</button></span>' }).join('');
 }
 function cvDelFoto(i){ CV.fotos.splice(i,1); cvRenderFotos() }
+var CV_FOTO_MAX=130000;   // caracteres por foto (≈ 95 KB): 4 fotos cabem com folga no limite de 1 MB do documento
+function cvEncode(img){
+  var tries=[[800,.7],[700,.62],[600,.55],[520,.5],[440,.45],[360,.4]], out='';
+  for(var i=0;i<tries.length;i++){
+    var sc=Math.min(1,tries[i][0]/Math.max(img.width,img.height)), c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(img.width*sc)); c.height=Math.max(1,Math.round(img.height*sc));
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    out=c.toDataURL('image/jpeg',tries[i][1]);
+    if(out.length<=CV_FOTO_MAX) break;
+  }
+  return out;
+}
+function cvLoadImg(url,ok,fail){ var img=new Image(); img.onload=function(){ ok(img) }; img.onerror=fail; img.src=url }
 function cvResize(file,cb){
   var r=new FileReader();
-  r.onload=function(){ var img=new Image(); img.onload=function(){
-    var sc=Math.min(1,900/Math.max(img.width,img.height)), c=document.createElement('canvas');
-    c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    cb(c.toDataURL('image/jpeg',0.72));
-  }; img.src=r.result };
+  r.onerror=function(){ cvMsg('Não consegui ler esta foto. Tente outra.') };
+  r.onload=function(){ cvLoadImg(r.result,function(img){ cb(cvEncode(img)) },function(){ cvMsg('Esta foto não pôde ser aberta (formato não suportado). Tente outra.') }) };
   r.readAsDataURL(file);
+}
+function cvShrinkAll(list){
+  return Promise.all((list||[]).map(function(u){
+    if(u.length<=CV_FOTO_MAX) return Promise.resolve(u);
+    return new Promise(function(res){ cvLoadImg(u,function(img){ res(cvEncode(img)) },function(){ res(null) }) });
+  })).then(function(a){ return a.filter(Boolean) });
 }
 function cvAddFotos(inp){
   if(!CV) return; CV.fotos=CV.fotos||[];
   var room=4-CV.fotos.length, files=Array.prototype.slice.call(inp.files||[]).filter(function(f){return /^image\//.test(f.type)});
   if(room<=0){ cvMsg('O máximo é de 4 fotos.'); inp.value=''; return }
-  files.slice(0,room).forEach(function(f){ cvResize(f,function(url){ CV.fotos.push(url); cvRenderFotos() }) });
+  cvMsg('Preparando a(s) foto(s)…','info');
+  files.slice(0,room).forEach(function(f){ cvResize(f,function(url){ CV.fotos.push(url); cvRenderFotos(); cvMsg('Foto adicionada. Toque em Salvar convite para publicar.','info') }) });
   inp.value='';
 }
 function cvCollect(){
@@ -3491,21 +3526,28 @@ function cvCollect(){
   };
 }
 function cvSave(){
-  if(!CV) return;
+  if(!CV){ cvMsg('Carregando o convite… tente de novo em instantes.'); cvLoad(true); return }
   var o=cvCollect();
   if(!o.noiva||!o.noivo){ cvMsg('Informe o nome da noiva e do noivo.'); return }
   if(!o.data){ cvMsg('Informe a data do casamento.'); return }
   if(!/^\d{2}:\d{2}$/.test(o.hora)){ cvMsg('Informe a hora da cerimônia.'); return }
   if(o.presentesUrl&&!/^https?:\/\//i.test(o.presentesUrl)){ cvMsg('O link de presentes precisa começar com http:// ou https://'); return }
   if(o.local.mapa&&!/^https?:\/\//i.test(o.local.mapa)){ cvMsg('O link do mapa precisa começar com http:// ou https://'); return }
-  if(JSON.stringify(o).length>900000){ cvMsg('As fotos deixaram o convite pesado demais. Remova uma foto e tente de novo.'); return }
-  FB.saveConvite(o).then(function(){
-    o.__saved=true; CV=o;
+  var btn=document.getElementById('cv-btn-save'); if(btn) btn.disabled=true;
+  cvMsg('Salvando…','info');
+  var semFotos=false;
+  cvShrinkAll(o.fotos).then(function(fs){
+    o.fotos=fs;
+    if(JSON.stringify(o).length>900000){ o.fotos=[]; semFotos=true }   // sem foto o convite sempre cabe
+    return FB.saveConvite(o);
+  }).then(function(){
+    o.__saved=true; CV=o; cvRenderFotos();
     var ev=state.evento=state.evento||{civil:'',religioso:''};
     if(!ev.civil&&!ev.religioso){ ev.religioso=o.data; saveState(); updateEventUI(); }
-    cvMsg('✓ Convite salvo! Quem abrir o link já vê a versão nova.',true);
-    var st=document.getElementById('cv-status'); if(st) st.textContent='✓ Convite publicado.';
-  }).catch(function(e){ cvMsg('Não foi possível salvar ('+((e&&e.code)||'erro')+').') });
+    cvMsg(semFotos?'✓ Convite salvo, mas SEM as fotos (estavam pesadas demais). Adicione menos fotos e salve de novo.':'✓ Convite salvo! Quem abrir o link já vê a versão nova.',true);
+    var st=document.getElementById('cv-status'); if(st){ st.textContent='✓ Convite publicado.'; st.style.color='' }
+  }).catch(function(e){ console.error('Salvar convite:',e); cvMsg(cvErr(e)) })
+  .then(function(){ if(btn) btn.disabled=false });
 }
 
 // ═══════════════════════════════════════════════════

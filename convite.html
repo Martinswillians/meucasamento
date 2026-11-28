@@ -266,7 +266,7 @@ async function start(){
     const snap=await getDoc(doc(db,"convites",WID));
     if(!snap.exists()||snap.data().ativo===false) return fail();
     C=snap.data(); render();
-  }catch(e){ console.error(e); fail("Não foi possível abrir","Verifique a internet e tente novamente."); }
+  }catch(e){ console.error(e); fail("Não foi possível abrir","Verifique a internet e tente novamente."+(e&&e.code?" ("+e.code+")":"")); }
 }
 
 function initials(n){ return (String(n||"").trim()[0]||"").toUpperCase() }
