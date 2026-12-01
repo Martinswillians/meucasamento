@@ -510,6 +510,18 @@ body.drag-active{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .cv-sec .f-grid2>div{min-width:0}
 .cv-sec input{max-width:100%;box-sizing:border-box;min-width:0}
 .cv-sec input[type=date],.cv-sec input[type=time]{-webkit-appearance:none;appearance:none;width:100%}
+.pub-card{display:flex;gap:10px;align-items:center;margin:8px 14px 0;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg2);cursor:pointer;text-align:left;color:var(--txt)}
+#ad-welcome .pub-card{margin:14px 0 0}
+.pub-card img{width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none}
+.pub-card .pt{font-size:13px;font-weight:700}.pub-card .px{font-size:11px;color:var(--txt2);margin-top:2px;line-height:1.35}
+.pub-card .pl{font-size:9px;letter-spacing:1px;color:var(--txt2);text-transform:uppercase;margin-bottom:2px}
+.fv-card{border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;margin-bottom:10px;background:var(--bg3)}
+.fv-card.dest{border-color:rgba(226,199,138,.7)}
+.fv-logo{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:24px}
+.fv-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.fv-btns a,.fv-btns button{font-size:12px;padding:7px 11px;border-radius:20px;border:1px solid var(--border2);background:none;color:var(--purple);text-decoration:none;cursor:pointer;font-family:inherit}
+#fv-cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:8px 0}
+#fv-cats .chip{flex:none}
 .cv-ai{border:1px solid rgba(127,119,221,.45);background:rgba(127,119,221,.1);border-radius:var(--radius-sm);padding:12px;margin-bottom:12px}
 .cv-row{display:flex;gap:6px;margin-bottom:6px;align-items:flex-start}
 .cv-row .f-inp,.cv-row textarea{margin:0;min-width:0}
@@ -563,6 +575,8 @@ body.admin-mode #admin-app{display:flex}
     <div class="l-ttl">Bem-vindo(a)!</div>
     <button class="btn-primary" onclick="swPlan()">💍 Planejar meu casamento</button>
     <button class="btn-secondary" onclick="swLogin()">🔑 Já tenho um planejamento</button>
+    <button class="btn-secondary" onclick="openForn()">🛍 Conhecer fornecedores parceiros</button>
+    <div id="ad-welcome"></div>
     <div class="login-switch" style="margin-top:18px" onclick="swAdmin()">🛡 Acesso do administrador</div>
   </div>
 
@@ -648,18 +662,75 @@ body.admin-mode #admin-app{display:flex}
 <!-- ════════════════════════════════════════
      PAINEL DO ADMINISTRADOR
 ════════════════════════════════════════ -->
+<div class="ov-modal" id="forn-modal">
+  <div class="ov-box" style="max-width:520px">
+    <div class="ov-ttl">🛍 Fornecedores parceiros <button class="ov-close" onclick="closeOv('forn-modal')">×</button></div>
+    <input class="f-inp" id="fv-q" placeholder="Buscar por nome, cidade ou serviço" oninput="FV.q=this.value;renderForn()">
+    <div id="fv-cats"></div>
+    <div id="fv-list"></div>
+  </div>
+</div>
+
 <div id="admin-app">
   <div class="hdr"><div class="hdr-row1">
     <div class="hdr-left"><span class="hdr-title">🛡 Painel do administrador</span></div>
-    <div class="hdr-right"><button class="hdr-btn" onclick="adLoad()" aria-label="Atualizar" title="Atualizar">🔄</button><button class="hdr-btn" onclick="doLogout()" aria-label="Sair" title="Sair">🚪</button></div>
+    <div class="hdr-right"><button class="hdr-btn" onclick="adGoCouple()" aria-label="Meu casamento" title="Meu casamento">💍</button><button class="hdr-btn" onclick="adLoad()" aria-label="Atualizar" title="Atualizar">🔄</button><button class="hdr-btn" onclick="doLogout()" aria-label="Sair" title="Sair">🚪</button></div>
   </div></div>
   <div class="ad-body">
-    <div class="chips"><button class="chip on" id="adt-casais" onclick="adTab('casais')">💑 Casais</button><button class="chip" id="adt-avisos" onclick="adTab('avisos')">📢 Anúncios e avisos</button></div>
+    <div class="chips"><button class="chip on" id="adt-casais" onclick="adTab('casais')">💑 Casais</button><button class="chip" id="adt-avisos" onclick="adTab('avisos')">📢 Avisos</button><button class="chip" id="adt-pub" onclick="adTab('pub')">📣 Publicidade</button><button class="chip" id="adt-forn" onclick="adTab('forn')">🛍 Fornecedores</button></div>
     <div id="ad-casais">
       <div id="ad-err" class="sub" style="color:#f87171;font-size:12px;line-height:1.5;margin-bottom:10px;word-break:break-word"></div>
       <div class="ad-stats" id="ad-stats"></div>
       <div style="display:flex;gap:6px;margin-bottom:10px"><input class="f-inp" id="ad-busca" placeholder="Buscar por nome ou e-mail" oninput="adRenderList()" style="margin:0;flex:1"><button class="btn-sm" onclick="adCsv()">⤓ CSV</button></div>
       <div id="ad-list"></div>
+    </div>
+    <div id="ad-pub" style="display:none">
+      <div class="card">
+        <div class="nm" style="margin-bottom:4px" id="pb-ttl">Nova publicidade</div>
+        <div class="sub" style="margin-bottom:10px">Aparece na página inicial (antes do login) e/ou dentro do app dos casais.</div>
+        <div class="f-lbl">Título</div><input class="f-inp" id="pb-titulo" maxlength="70">
+        <div class="f-lbl">Texto</div><textarea class="ad-ta" id="pb-texto" maxlength="200" style="min-height:60px"></textarea>
+        <div class="f-grid2">
+          <div><div class="f-lbl">Link ao tocar</div><input class="f-inp" id="pb-link" maxlength="300" placeholder="https://..."></div>
+          <div><div class="f-lbl">Onde aparece</div><select class="f-sel" id="pb-local"><option value="ambos">Página inicial e app</option><option value="entrada">Só página inicial</option><option value="app">Só dentro do app</option></select></div>
+        </div>
+        <div class="f-grid2">
+          <div><div class="f-lbl">Validade em dias (vazio = sem fim)</div><input class="f-inp" id="pb-dias" type="number" min="1" max="730"></div>
+          <div><div class="f-lbl">Prioridade (maior aparece antes)</div><input class="f-inp" id="pb-ordem" type="number" min="0" max="99" value="0"></div>
+        </div>
+        <div class="f-lbl">Imagem (opcional)</div>
+        <div id="pb-prev"></div>
+        <input type="file" id="pb-file" accept="image/*" style="display:none" onchange="adImgPick(this,'pb')">
+        <button class="btn-sm" onclick="document.getElementById('pb-file').click()">+ Escolher imagem</button>
+        <button class="btn-save" style="margin-top:10px" onclick="adPubSave()">Salvar publicidade</button>
+        <button class="btn-cancel2" id="pb-cancel" style="display:none" onclick="adPubReset()">Cancelar edição</button>
+        <div id="pb-msg" class="sub" style="margin-top:6px"></div>
+      </div>
+      <div id="ad-publist"></div>
+    </div>
+    <div id="ad-forn" style="display:none">
+      <div class="card">
+        <div class="nm" style="margin-bottom:4px" id="fn-ttl">Novo fornecedor parceiro</div>
+        <div class="sub" style="margin-bottom:10px">Aparece na vitrine de fornecedores, por categoria, para todos os noivos.</div>
+        <div class="f-grid2">
+          <div><div class="f-lbl">Nome</div><input class="f-inp" id="fn-nome" maxlength="70"></div>
+          <div><div class="f-lbl">Categoria</div><select class="f-sel" id="fn-cat"></select></div>
+        </div>
+        <div class="f-grid2">
+          <div><div class="f-lbl">Cidade / região</div><input class="f-inp" id="fn-cidade" maxlength="60"></div>
+          <div><div class="f-lbl">WhatsApp (com DDD)</div><input class="f-inp" id="fn-wa" maxlength="20" inputmode="tel" placeholder="61999999999"></div>
+        </div>
+        <div class="f-lbl">Site ou Instagram (link)</div><input class="f-inp" id="fn-link" maxlength="300" placeholder="https://...">
+        <div class="f-lbl">Descrição</div><textarea class="ad-ta" id="fn-desc" maxlength="240" style="min-height:60px"></textarea>
+        <div class="f-grid2">
+          <div><div class="f-lbl">Destaque</div><select class="f-sel" id="fn-dest"><option value="0">Normal</option><option value="1">⭐ Em destaque</option></select></div>
+          <div><div class="f-lbl">Logo / foto (opcional)</div><div id="fn-prev"></div><input type="file" id="fn-file" accept="image/*" style="display:none" onchange="adImgPick(this,'fn')"><button class="btn-sm" onclick="document.getElementById('fn-file').click()">+ Escolher</button></div>
+        </div>
+        <button class="btn-save" style="margin-top:10px" onclick="adFornSave()">Salvar fornecedor</button>
+        <button class="btn-cancel2" id="fn-cancel" style="display:none" onclick="adFornReset()">Cancelar edição</button>
+        <div id="fn-msg" class="sub" style="margin-top:6px"></div>
+      </div>
+      <div id="ad-fornlist"></div>
     </div>
     <div id="ad-avisos" style="display:none">
       <div class="card">
@@ -704,6 +775,7 @@ body.admin-mode #admin-app{display:flex}
   </div>
 
   <div id="ann-banner" onclick="openAnn()"></div>
+  <div id="ad-app"></div>
 
   <!-- PROGRESS ROW -->
   <div class="prg-row">
@@ -877,7 +949,7 @@ body.admin-mode #admin-app{display:flex}
         <input type="hidden" id="fs-idx" value="-1">
         <div class="f-lbl">Nome da empresa</div><input class="f-inp" id="fs-nome" placeholder="Ex: Buffet Bella Cozinha">
         <div class="f-grid2">
-          <div><div class="f-lbl">Categoria</div><select class="f-sel" id="fs-cat"><option>Buffet</option><option>Foto/Vídeo</option><option>Decoração</option><option>DJ/Música</option><option>Floricultura</option><option>Cerimonial</option><option>Outro</option></select></div>
+          <div><div class="f-lbl">Categoria</div><select class="f-sel" id="fs-cat"><option>Buffet</option><option>Foto/Vídeo</option><option>Decoração</option><option>DJ/Música</option><option>Floricultura</option><option>Cerimonial</option><option>Bolo e doces</option><option>Vestido e traje</option><option>Beleza</option><option>Convites e papelaria</option><option>Espaço/Salão</option><option>Transporte</option><option>Lembrancinhas</option><option>Lua de mel</option><option>Outro</option></select></div>
           <div><div class="f-lbl">Status</div><select class="f-sel" id="fs-status"><option>Proposta</option><option>Contratado</option><option>Pago parcial</option><option>Quitado</option></select></div>
         </div>
         <div class="f-grid2">
@@ -887,6 +959,7 @@ body.admin-mode #admin-app{display:flex}
         <div class="f-lbl">Link do contrato</div><input class="f-inp" id="fs-link" placeholder="https://...">
         <button class="btn-save" onclick="saveSupplier()">Salvar fornecedor</button>
       </div>
+      <button class="btn-cancel2" style="margin-bottom:10px" onclick="openForn()">🛍 Conhecer fornecedores parceiros por categoria</button>
       <div id="sup-list"></div>
     </div>
 
@@ -1095,11 +1168,13 @@ body.admin-mode #admin-app{display:flex}
     <button class="dr-item" data-page="checklist" onclick="gotoPage('checklist')"><span>✅</span>Checklist</button>
     <button class="dr-item" data-page="financeiro" onclick="gotoPage('financeiro')"><span>💰</span>Financeiro</button>
     <button class="dr-item" data-page="fornecedores" onclick="gotoPage('fornecedores')"><span>🤝</span>Fornecedores</button>
+    <button class="dr-item" onclick="closeDrawer();openForn()"><span>🛍</span>Vitrine de fornecedores</button>
     <button class="dr-item" data-page="mesas" onclick="gotoPage('mesas')"><span>🪑</span>Mesas</button>
     <button class="dr-item" data-page="presentes" onclick="gotoPage('presentes')"><span>🎁</span>Presentes</button>
     <button class="dr-item" data-page="estilo" onclick="gotoPage('estilo')"><span>✨</span>Fotos e estilo</button>
     <button class="dr-item" data-page="espaco" onclick="gotoPage('espaco')"><span>🏛</span>Salão / Espaço</button>
     <button class="dr-item" data-page="historico" onclick="gotoPage('historico')"><span>📋</span>Histórico</button>
+    <button class="dr-item" id="dr-admin" style="display:none" onclick="closeDrawer();adBackToPanel()"><span>🛡</span>Painel do administrador</button>
     <button class="dr-item" onclick="closeDrawer();openAnn()"><span>📢</span>Avisos do portal<b id="ann-dot"></b></button>
     <button class="dr-item" data-page="config" onclick="gotoPage('config')"><span>⚙️</span>Configurações</button>
   </nav>
@@ -2261,7 +2336,7 @@ function swLogin(){ _showCard('lf-login') }
 function swReg(){ _showCard('lf-reg') }
 function swAdmin(){ _showCard('lf-admin') }
 function swPlan(){ planMode(false); _showCard('lf-plan') }
-function planMode(logged,email,err){
+function planMode(logged,email,err,fromAdmin){
   var s=function(id,d){ var e=document.getElementById(id); if(e) e.style.display=d };
   s('pl-pw',logged?'none':'block'); s('pl-logout',logged?'block':'none'); s('pl-back',logged?'none':'block');
   var inf=document.getElementById('pl-info');
@@ -2269,6 +2344,9 @@ function planMode(logged,email,err){
   document.getElementById('pl-ttl').textContent=logged?'Criar meu planejamento':'Planejar casamento';
   hide_err('pl-err'); if(err) show_err('pl-err','Não foi possível criar o planejamento ('+err+').');
   if(logged){ setVal('pl-eu','noivo'); setVal('pl-enoivo',email||''); }
+  var bk=document.getElementById('pl-back'); if(bk){ bk.style.display=(!logged||fromAdmin)?'block':'none'; bk.onclick=fromAdmin?function(){ window.__goCouple=false; onAdminLogin() }:swWelcome }
+  var lo=document.getElementById('pl-logout'); if(lo) lo.style.display=(logged&&!fromAdmin)?'block':'none';
+  if(fromAdmin&&inf) inf.textContent='Crie o seu planejamento de casamento. Você continua sendo o administrador do portal e pode alternar entre os dois.';
 }
 function onPlanEu(){
   if(!(currentUser&&currentUser.email&&!currentUser.wid)) return;
@@ -2303,7 +2381,13 @@ function authMsg(e){
   return 'Erro ao autenticar'+(c?' ('+c+')':'.');
 }
 function setBusy(b){
-  document.querySelectorAll('#login-screen button').forEach(function(el){el.disabled=b});
+  document.querySelectorAll('#login-screen button').forEach(function(el){
+    el.disabled=b;
+    if(el.classList.contains('btn-primary')){
+      if(b){ if(!el.dataset.t) el.dataset.t=el.textContent; el.textContent='Aguarde…' }
+      else if(el.dataset.t){ el.textContent=el.dataset.t; delete el.dataset.t }
+    }
+  });
 }
 function _fbReadyOrWarn(errId){
   if(window.FB) return true;
@@ -2354,15 +2438,15 @@ function doReg(){
 }
 function doPlan(){
   var nN=v('pl-nnoivo').trim(), eN=v('pl-enoivo').trim().toLowerCase(), nA=v('pl-nnoiva').trim(), eA=v('pl-enoiva').trim().toLowerCase();
-  var data=v('pl-data'), eu=v('pl-eu'), logged=!!(currentUser&&!currentUser.wid&&!currentUser.isAdmin);
+  var data=v('pl-data'), eu=v('pl-eu'), logged=!!(currentUser&&!currentUser.wid);
   hide_err('pl-err');
   var rx=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if(!nN||!nA){show_err('pl-err','Informe o nome do noivo e da noiva.');return}
   if(!rx.test(eN)||!rx.test(eA)){show_err('pl-err','Informe os e-mails do noivo e da noiva.');return}
   if(eN===eA){show_err('pl-err','Os e-mails do noivo e da noiva devem ser diferentes.');return}
-  if(eN===ADMIN_EMAIL||eA===ADMIN_EMAIL){show_err('pl-err','Este e-mail é reservado.');return}
   if(!data){show_err('pl-err','Informe a data do casamento (você pode alterar depois).');return}
   var mine=eu==='noivo'?eN:eA;
+  if(!logged&&mine===ADMIN_EMAIL){show_err('pl-err','Este e-mail é do administrador: entre pelo link "Acesso do administrador" e use o botão 💍 Meu casamento.');return}
   var plan={noivoNome:nN,noivaNome:nA,noivoEmail:eN,noivaEmail:eA,data:data,role:eu==='noivo'?'Noivo':'Noiva',nome:eu==='noivo'?nN:nA};
   if(!_fbReadyOrWarn('pl-err')) return;
   if(logged){
@@ -2421,8 +2505,8 @@ window.onAuthChanged=function(profile){
     hideSplash();
     document.getElementById('login-screen').style.display='flex';
     ['li-email','li-senha','ri-nome','ri-email','ri-senha','ri-senha2','pl-nnoivo','pl-enoivo','pl-nnoiva','pl-enoiva','pl-data','pl-senha','pl-senha2','ad-senha'].forEach(function(id){document.getElementById(id).value=''});
-    hide_err('li-err'); hide_err('ri-err'); hide_err('pl-err'); hide_err('ad-err');
-    planMode(false); swWelcome(); setBusy(false);
+    hide_err('li-err'); hide_err('ri-err'); hide_err('pl-err'); hide_err('ad-err'); window.__goCouple=false;
+    planMode(false); swWelcome(); setBusy(false); pubLoad(); renderAds();
     closeDrawer(); closeNotif(); hideToast(); renderBell();
     // Havia sessão salva mas ela não pôde ser restaurada (expirou / foi removida)
     try{
@@ -2432,7 +2516,7 @@ window.onAuthChanged=function(profile){
     return;
   }
   if(profile.offline){ currentUser=null; showSplash('Sem conexão com o servidor. Verifique sua internet…',true); return }
-  if(profile.isAdmin){ currentUser=profile; onAdminLogin(); return }
+  if(profile.isAdmin){ currentUser=profile; if(window.__goCouple&&profile.wid){ window.__goCouple=false; adEnterCouple(); } else onAdminLogin(); return }
   if(!profile.wid){ currentUser=profile; showOrphan(profile); return }
   document.body.classList.remove('admin-mode');
   currentUser=profile; loadAnnSeen();
@@ -2441,9 +2525,15 @@ window.onAuthChanged=function(profile){
   setTimeout(silentPushSync,2000);
   if(appEntered){ updateHeader(); return }
   showSplash('Carregando seus dados…');
+  setTimeout(function(){ if(!cloudLoaded){ var bm=document.getElementById('boot-msg'); if(bm) bm.textContent='Ainda conectando… isso pode levar alguns segundos.' } },6000);
   _waitTimer=setTimeout(function(){
     if(!cloudLoaded) showSplash('Sem conexão com o servidor. Verifique sua internet…',true);
   },12000);
+};
+window.onProfileRefreshed=function(p){
+  if(!currentUser||!currentUser.wid) return;
+  currentUser.wedding=p.wedding||currentUser.wedding; currentUser.role=p.role||currentUser.role; currentUser.nome=p.nome||currentUser.nome;
+  updateHeader(); if(document.getElementById('pg-config').classList.contains('on')) renderCouple();
 };
 window.onAuthError=function(e){
   var m=authMsg(e); if(m&&document.getElementById('li-err')) show_err('li-err',m);
@@ -2465,7 +2555,7 @@ function enterApp(){
   mainApp.style.minHeight='100vh';
   updateHeader();
   document.body.classList.toggle('notlegacy',!isLegacy());
-  _sumLast=''; scheduleSummary(true); renderAnn();
+  _sumLast=''; scheduleSummary(true); renderAnn(); pubLoad(); renderAds();
   requestAnimationFrame(function(){ renderAll(); renderBell(); });
   setTimeout(function(){ loadRsvps(true) },1500);
 }
@@ -2483,6 +2573,7 @@ function initials(nome){
 function updateHeader(){
   updateDrawerUser();
   updateEventUI();
+  var _da=document.getElementById('dr-admin'); if(_da) _da.style.display=(currentUser&&currentUser.isAdmin)?'flex':'none';
   if(currentUser&&currentUser.wid){ var ht=document.getElementById('hdr-title'); if(ht) ht.textContent=coupleTitle(); document.title=coupleTitle()+' 💍'; }
   var g=greeting();
   if(currentUser){
@@ -3566,7 +3657,7 @@ function cvSave(){
 //  1) Sempre funciona: gerador do próprio app (estilos, textos, programação, dicas e cores).
 //  2) Com IA (opcional): se IA_WORKER estiver preenchido, o texto é escrito por IA; se falhar, usa o gerador local.
 // ═══════════════════════════════════════════════════
-var IA_WORKER='';   // opcional e gratuito: URL do Worker com Workers AI (veja worker-ia.js). Vazio = só o gerador do app.
+var IA_WORKER='https://meucasamento.willbrasilia.workers.dev';   // opcional e gratuito: URL do Worker com Workers AI (veja worker-ia.js). Vazio = só o gerador do app.
 var CV_TEMAS_OK=['dourado','rose','sage','azul','vinho'];
 var CV_ESTILOS={
   classico:{tema:'dourado',
@@ -4385,7 +4476,6 @@ function saveCouple(){
 function addInvite(){
   var em=v('cp-invite').trim().toLowerCase();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ cpMsg('Informe um e-mail válido.'); return }
-  if(em===ADMIN_EMAIL){ cpMsg('Este e-mail é reservado.'); return }
   var cur=(currentUser.wedding&&currentUser.wedding.emails)||[];
   if(cur.indexOf(em)>=0){ cpMsg('Este e-mail já tem acesso.'); return }
   if(cur.length>=8){ cpMsg('Limite de 8 pessoas com acesso.'); return }
@@ -4454,9 +4544,199 @@ function openAnn(){
 }
 
 // ═══════════════════════════════════════════════════
+//  PUBLICIDADE + VITRINE DE FORNECEDORES (gerenciadas pelo administrador)
+// ═══════════════════════════════════════════════════
+var PUB={ads:[],forn:[],loaded:false};
+var FORN_CATS=['Buffet','Foto/Vídeo','Decoração','DJ/Música','Floricultura','Cerimonial','Bolo e doces','Vestido e traje','Beleza','Convites e papelaria','Espaço/Salão','Transporte','Lembrancinhas','Lua de mel','Outro'];
+var FORN_ICO={'Buffet':'🍽','Foto/Vídeo':'📸','Decoração':'🎀','DJ/Música':'🎧','Floricultura':'💐','Cerimonial':'📋','Bolo e doces':'🎂','Vestido e traje':'👗','Beleza':'💄','Convites e papelaria':'💌','Espaço/Salão':'🏛','Transporte':'🚗','Lembrancinhas':'🎁','Lua de mel':'✈️','Outro':'✨'};
+function pubLoad(force){
+  if(!window.FB||!FB.loadPublic) return;
+  if(PUB.loaded&&!force) return;
+  PUB.loaded=true;
+  FB.loadPublic().then(function(r){ PUB.ads=r.ads; PUB.forn=r.forn; renderAds(); }).catch(function(e){ PUB.loaded=false; console.warn('Vitrine:',e) });
+}
+function adsAtivos(local){
+  var n=Date.now();
+  return PUB.ads.filter(function(a){ return a.ativo!==false&&(!a.expiraEm||a.expiraEm>n)&&(!a.local||a.local==='ambos'||a.local===local) })
+    .sort(function(a,b){ return (b.ordem||0)-(a.ordem||0) });
+}
+var _adIdx={entrada:0,app:0};
+function pubCardHTML(a){
+  var img=/^data:image\//.test(a.imagem||'')?'<img src="'+a.imagem+'" alt="">':'';
+  return '<div class="pub-card" onclick="pubClick(\''+esc(a.id)+'\')">'+img+'<div><div class="pl">Publicidade</div><div class="pt">'+esc(a.titulo)+'</div><div class="px">'+esc(a.texto)+'</div></div></div>';
+}
+function renderAds(){
+  [['entrada','ad-welcome'],['app','ad-app']].forEach(function(p){
+    var el=document.getElementById(p[1]); if(!el) return;
+    var L=adsAtivos(p[0]);
+    if(!L.length){ el.innerHTML=''; return }
+    el.innerHTML=pubCardHTML(L[_adIdx[p[0]]%L.length]);
+  });
+}
+setInterval(function(){ _adIdx.entrada++; _adIdx.app++; renderAds() },8000);
+function pubClick(id){
+  var a=PUB.ads.filter(function(x){return x.id===id})[0]; if(!a) return;
+  try{ FB.clique('publicidade',id).catch(function(){}) }catch(e){}
+  var l=safeLink(a.link); if(l) window.open(l,'_blank','noopener');
+}
+
+var FV={cat:'',q:''};
+function openForn(){ pubLoad(); FV={cat:'',q:''}; var q=document.getElementById('fv-q'); if(q) q.value=''; renderForn(); openOv('forn-modal'); }
+function fornWa(n){ var d=String(n||'').replace(/\D/g,''); if(!d) return ''; if(d.length<=11) d='55'+d; return d }
+function renderForn(){
+  var all=PUB.forn.filter(function(f){return f.ativo!==false});
+  var cats=FORN_CATS.filter(function(c){ return all.some(function(f){return f.categoria===c}) });
+  all.forEach(function(f){ if(cats.indexOf(f.categoria)<0&&f.categoria) cats.push(f.categoria) });
+  var ch=document.getElementById('fv-cats');
+  ch.innerHTML='<button class="chip'+(FV.cat?'':' on')+'" onclick="FV.cat=\'\';renderForn()">Todas ('+all.length+')</button>'+
+    cats.map(function(c){ var n=all.filter(function(f){return f.categoria===c}).length; return '<button class="chip'+(FV.cat===c?' on':'')+'" onclick="FV.cat=this.dataset.c;renderForn()" data-c="'+esc(c)+'">'+(FORN_ICO[c]||'✨')+' '+esc(c)+' ('+n+')</button>' }).join('');
+  var q=(FV.q||'').toLowerCase().trim();
+  var L=all.filter(function(f){
+    if(FV.cat&&f.categoria!==FV.cat) return false;
+    return !q||[f.nome,f.cidade,f.descricao,f.categoria].join(' ').toLowerCase().indexOf(q)>=0;
+  }).sort(function(a,b){ return (b.destaque?1:0)-(a.destaque?1:0)||String(a.nome).localeCompare(String(b.nome)) });
+  document.getElementById('fv-list').innerHTML=L.length?L.map(fornCardHTML).join(''):'<div class="empty">'+(PUB.loaded&&!all.length?'Em breve, fornecedores parceiros por aqui.':'Nenhum fornecedor encontrado.')+'</div>';
+}
+function fornCardHTML(f){
+  var logo=/^data:image\//.test(f.logo||'')?'<img class="fv-logo" src="'+f.logo+'" alt="">':'<div class="fv-logo">'+(FORN_ICO[f.categoria]||'✨')+'</div>';
+  var wa=fornWa(f.whatsapp), lk=safeLink(f.link), id=esc(f.id);
+  return '<div class="fv-card'+(f.destaque?' dest':'')+'"><div style="display:flex;gap:10px;align-items:center">'+logo+'<div style="min-width:0"><div class="nm">'+esc(f.nome)+(f.destaque?' ⭐':'')+'</div><div class="sub">'+esc(f.categoria||'')+(f.cidade?' · '+esc(f.cidade):'')+'</div></div></div>'+
+    (f.descricao?'<div class="sub" style="margin-top:8px;line-height:1.45">'+esc(f.descricao)+'</div>':'')+
+    '<div class="fv-btns">'+
+    (wa?'<button onclick="fornGo(\''+id+'\',\'wa\')">💬 WhatsApp</button>':'')+
+    (lk?'<button onclick="fornGo(\''+id+'\',\'link\')">🔗 Site / Instagram</button>':'')+
+    (currentUser&&currentUser.wid?'<button onclick="fornAdd(\''+id+'\')">➕ Minha lista</button>':'')+
+    '</div></div>';
+}
+function fornGo(id,tipo){
+  var f=PUB.forn.filter(function(x){return x.id===id})[0]; if(!f) return;
+  try{ FB.clique('vitrine',id).catch(function(){}) }catch(e){}
+  if(tipo==='wa'){ var n=fornWa(f.whatsapp); if(n) window.open('https://wa.me/'+n+'?text='+encodeURIComponent('Olá! Vi vocês na vitrine de fornecedores do app de planejamento de casamento e gostaria de um orçamento.'),'_blank','noopener') }
+  else { var l=safeLink(f.link); if(l) window.open(l,'_blank','noopener') }
+}
+function fornAdd(id){
+  var f=PUB.forn.filter(function(x){return x.id===id})[0]; if(!f||!currentUser||!currentUser.wid) return;
+  if(state.suppliers.some(function(s){return String(s.nome).toLowerCase()===String(f.nome).toLowerCase()})){ showToast('Já está na sua lista de fornecedores.'); return }
+  var cat=FORN_CATS.indexOf(f.categoria)>=0?f.categoria:'Outro';
+  state.suppliers.push({nome:f.nome,cat:cat,status:'Proposta',total:0,pago:0,link:safeLink(f.link)||''});
+  addLog('add','Fornecedor adicionado',f.nome); saveState(); renderSuppliers();
+  showToast('✓ '+esc(f.nome)+' foi para a sua lista de fornecedores.');
+}
+
+// ---- Administrador: publicidade ----
+var AD_IMG={pb:'',fn:''}, AD_EDIT={pb:null,fn:null};
+function adImgPick(inp,k){
+  var f=inp.files&&inp.files[0]; inp.value=''; if(!f||!/^image\//.test(f.type)) return;
+  var max=k==='pb'?95000:35000, sizes=k==='pb'?[640,540,440,360]:[260,220,180,140];
+  var r=new FileReader();
+  r.onload=function(){ cvLoadImg(r.result,function(img){
+    var out='';
+    for(var i=0;i<sizes.length;i++){
+      var sc=Math.min(1,sizes[i]/Math.max(img.width,img.height)), c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(img.width*sc)); c.height=Math.max(1,Math.round(img.height*sc));
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height); out=c.toDataURL('image/jpeg',0.7); if(out.length<=max) break;
+    }
+    AD_IMG[k]=out; adPrev(k);
+  },function(){ alert('Não foi possível abrir esta imagem.') }) };
+  r.readAsDataURL(f);
+}
+function adPrev(k){ var el=document.getElementById(k+'-prev'); if(el) el.innerHTML=AD_IMG[k]?'<span class="cv-th"><img src="'+AD_IMG[k]+'" alt=""><button type="button" onclick="AD_IMG[\''+k+'\']=\'\';adPrev(\''+k+'\')">×</button></span>':'' }
+function adMsg2(id,t,ok){ var m=document.getElementById(id); if(m){ m.textContent=t; m.style.color=ok?'#4ecba0':'#f87171' } }
+function adPubReset(){
+  AD_EDIT.pb=null; AD_IMG.pb=''; ['pb-titulo','pb-texto','pb-link','pb-dias'].forEach(function(i){setVal(i,'')}); setVal('pb-ordem','0'); setVal('pb-local','ambos'); adPrev('pb');
+  document.getElementById('pb-ttl').textContent='Nova publicidade'; document.getElementById('pb-cancel').style.display='none';
+}
+function adPubSave(){
+  var titulo=v('pb-titulo').trim(), texto=v('pb-texto').trim(), link=v('pb-link').trim(), dias=parseInt(v('pb-dias'),10);
+  if(!titulo){ adMsg2('pb-msg','Informe o título.'); return }
+  if(link&&!safeLink(link)){ adMsg2('pb-msg','O link precisa começar com http:// ou https://'); return }
+  var o={titulo:titulo,texto:texto,link:link,local:v('pb-local'),ordem:parseInt(v('pb-ordem'),10)||0,imagem:AD_IMG.pb,expiraEm:dias>0?Date.now()+dias*86400000:null};
+  if(!AD_EDIT.pb) o.ativo=true;
+  FB.pubSave('publicidade',AD_EDIT.pb,o).then(function(){ adMsg2('pb-msg','✓ Publicidade salva.',true); adPubReset(); adLoad(); pubLoad(true) })
+   .catch(function(e){ adMsg2('pb-msg','Não foi possível salvar ('+((e&&e.code)||'erro')+'). Publique o firestore.rules novo.') });
+}
+function adPubEdit(id){
+  var a=AD.ads.filter(function(x){return x.id===id})[0]; if(!a) return;
+  AD_EDIT.pb=id; AD_IMG.pb=a.imagem||'';
+  setVal('pb-titulo',a.titulo); setVal('pb-texto',a.texto); setVal('pb-link',a.link); setVal('pb-local',a.local||'ambos'); setVal('pb-ordem',a.ordem||0); setVal('pb-dias','');
+  adPrev('pb'); document.getElementById('pb-ttl').textContent='Editando: '+a.titulo; document.getElementById('pb-cancel').style.display='block';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function adPubToggle(id){ var a=AD.ads.filter(function(x){return x.id===id})[0]; if(!a) return; FB.pubSave('publicidade',id,{ativo:a.ativo===false}).then(function(){adLoad();pubLoad(true)}).catch(function(e){alert('Erro: '+((e&&e.code)||e))}) }
+function adPubDel(id){ if(!confirm('Excluir esta publicidade?')) return; FB.pubDel('publicidade',id).then(function(){adLoad();pubLoad(true)}).catch(function(e){alert('Erro: '+((e&&e.code)||e))}) }
+function adRenderPub(){
+  var el=document.getElementById('ad-publist'); if(!el) return;
+  var L=(AD.ads||[]).slice().sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)});
+  el.innerHTML=L.length?L.map(function(a){
+    var exp=a.expiraEm&&a.expiraEm<Date.now();
+    return '<div class="ann-item">'+pubCardHTML(a).replace('onclick="pubClick','data-x="pubClick')+
+      '<div class="sub" style="margin-top:6px">'+esc({ambos:'Página inicial e app',entrada:'Só página inicial',app:'Só dentro do app'}[a.local||'ambos'])+' · 👆 '+(a.cliques||0)+' cliques · '+(exp?'<b>expirada</b>':(a.ativo===false?'<b>desativada</b>':'ativa'))+(a.expiraEm&&!exp?' · até '+new Date(a.expiraEm).toLocaleDateString('pt-BR'):'')+'</div>'+
+      '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn-sm" onclick="adPubEdit(\''+esc(a.id)+'\')">Editar</button><button class="btn-sm" onclick="adPubToggle(\''+esc(a.id)+'\')">'+(a.ativo===false?'Ativar':'Desativar')+'</button><button class="btn-sm" style="color:#f87171" onclick="adPubDel(\''+esc(a.id)+'\')">Excluir</button></div></div>';
+  }).join(''):'<div class="empty">Nenhuma publicidade cadastrada.</div>';
+}
+
+// ---- Administrador: fornecedores ----
+function adFornReset(){
+  AD_EDIT.fn=null; AD_IMG.fn=''; ['fn-nome','fn-cidade','fn-wa','fn-link','fn-desc'].forEach(function(i){setVal(i,'')}); setVal('fn-dest','0'); adPrev('fn');
+  document.getElementById('fn-ttl').textContent='Novo fornecedor parceiro'; document.getElementById('fn-cancel').style.display='none';
+}
+function adFornSave(){
+  var nome=v('fn-nome').trim(), link=v('fn-link').trim(), wa=v('fn-wa').replace(/\D/g,'');
+  if(!nome){ adMsg2('fn-msg','Informe o nome.'); return }
+  if(link&&!safeLink(link)){ adMsg2('fn-msg','O link precisa começar com http:// ou https://'); return }
+  if(!link&&!wa){ adMsg2('fn-msg','Informe ao menos o WhatsApp ou um link, para os noivos entrarem em contato.'); return }
+  var o={nome:nome,categoria:v('fn-cat'),cidade:v('fn-cidade').trim(),whatsapp:wa,link:link,descricao:v('fn-desc').trim(),destaque:v('fn-dest')==='1',logo:AD_IMG.fn};
+  if(!AD_EDIT.fn) o.ativo=true;
+  FB.pubSave('vitrine',AD_EDIT.fn,o).then(function(){ adMsg2('fn-msg','✓ Fornecedor salvo.',true); adFornReset(); adLoad(); pubLoad(true) })
+   .catch(function(e){ adMsg2('fn-msg','Não foi possível salvar ('+((e&&e.code)||'erro')+'). Publique o firestore.rules novo.') });
+}
+function adFornEdit(id){
+  var f=AD.forn.filter(function(x){return x.id===id})[0]; if(!f) return;
+  AD_EDIT.fn=id; AD_IMG.fn=f.logo||'';
+  setVal('fn-nome',f.nome); setVal('fn-cat',f.categoria); setVal('fn-cidade',f.cidade); setVal('fn-wa',f.whatsapp); setVal('fn-link',f.link); setVal('fn-desc',f.descricao); setVal('fn-dest',f.destaque?'1':'0');
+  adPrev('fn'); document.getElementById('fn-ttl').textContent='Editando: '+f.nome; document.getElementById('fn-cancel').style.display='block';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function adFornToggle(id){ var f=AD.forn.filter(function(x){return x.id===id})[0]; if(!f) return; FB.pubSave('vitrine',id,{ativo:f.ativo===false}).then(function(){adLoad();pubLoad(true)}).catch(function(e){alert('Erro: '+((e&&e.code)||e))}) }
+function adFornDel(id){ if(!confirm('Excluir este fornecedor?')) return; FB.pubDel('vitrine',id).then(function(){adLoad();pubLoad(true)}).catch(function(e){alert('Erro: '+((e&&e.code)||e))}) }
+function adRenderForn(){
+  var sel=document.getElementById('fn-cat'); if(sel&&!sel.options.length) sel.innerHTML=FORN_CATS.map(function(c){return '<option>'+esc(c)+'</option>'}).join('');
+  var el=document.getElementById('ad-fornlist'); if(!el) return;
+  var L=(AD.forn||[]).slice().sort(function(a,b){ return FORN_CATS.indexOf(a.categoria)-FORN_CATS.indexOf(b.categoria)||String(a.nome).localeCompare(String(b.nome)) });
+  el.innerHTML=L.length?'<div class="sub" style="margin:4px 0 8px">'+L.length+' fornecedor(es) cadastrado(s)</div>'+L.map(function(f){
+    return '<div class="ann-item">'+fornCardHTML(f).replace(/<div class="fv-btns">[\s\S]*?<\/div><\/div>$/,'</div>')+
+      '<div class="sub" style="margin-top:6px">👆 '+(f.cliques||0)+' cliques · '+(f.ativo===false?'<b>desativado</b>':'ativo')+'</div>'+
+      '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn-sm" onclick="adFornEdit(\''+esc(f.id)+'\')">Editar</button><button class="btn-sm" onclick="adFornToggle(\''+esc(f.id)+'\')">'+(f.ativo===false?'Ativar':'Desativar')+'</button><button class="btn-sm" style="color:#f87171" onclick="adFornDel(\''+esc(f.id)+'\')">Excluir</button></div></div>';
+  }).join(''):'<div class="empty">Nenhum fornecedor cadastrado.</div>';
+}
+
+// ═══════════════════════════════════════════════════
 //  PAINEL DO ADMINISTRADOR
 // ═══════════════════════════════════════════════════
-var AD={couples:[],users:0,anns:[]};
+var AD={couples:[],users:0,anns:[],ads:[],forn:[]};
+function adGoCouple(){
+  if(!currentUser.wid){   // ainda não tem planejamento: cria como noivo(a)
+    document.body.classList.remove('admin-mode');
+    document.getElementById('login-screen').style.display='flex';
+    planMode(true,currentUser.email,'',true); _showCard('lf-plan'); setBusy(false);
+    window.__goCouple=true; return;
+  }
+  adEnterCouple();
+}
+function adEnterCouple(){
+  document.body.classList.remove('admin-mode');
+  document.getElementById('login-screen').style.display='none';
+  loadAnnSeen(); loadNotifSeen();
+  if(appEntered){
+    var m=document.getElementById('main-app'); m.style.display='flex'; document.body.classList.add('in-app');
+    updateHeader(); renderAll(); return;
+  }
+  showSplash('Carregando seu planejamento…'); FB.startCouple();
+}
+function adBackToPanel(){
+  document.getElementById('main-app').style.display='none'; document.body.classList.remove('in-app');
+  document.body.classList.add('admin-mode'); adLoad();
+}
 function onAdminLogin(){
   hideSplash();
   document.getElementById('login-screen').style.display='none';
@@ -4465,23 +4745,23 @@ function onAdminLogin(){
   adTab('casais'); adLoad();
 }
 function adTab(t){
-  document.getElementById('ad-casais').style.display=t==='casais'?'block':'none';
-  document.getElementById('ad-avisos').style.display=t==='avisos'?'block':'none';
-  document.getElementById('adt-casais').classList.toggle('on',t==='casais');
-  document.getElementById('adt-avisos').classList.toggle('on',t==='avisos');
+  ['casais','avisos','pub','forn'].forEach(function(k){
+    var p=document.getElementById(k==='casais'||k==='avisos'?'ad-'+k:'ad-'+k); if(p) p.style.display=k===t?'block':'none';
+    var c=document.getElementById('adt-'+k); if(c) c.classList.toggle('on',k===t);
+  });
 }
 function adLoad(){
   var el=document.getElementById('ad-stats'); el.innerHTML='<div class="empty" style="grid-column:1/-1">Carregando…</div>';
   var er=document.getElementById('ad-err'); if(er) er.innerHTML='';
   FB.adminLoad().then(function(r){
-    AD.couples=r.couples; AD.users=r.users; AD.anns=r.anns; adRender();
+    AD.couples=r.couples; AD.users=r.users; AD.anns=r.anns; AD.ads=r.ads||[]; AD.forn=r.forn||[]; adRender();
     if(er&&r.erros&&r.erros.length){
       er.innerHTML='⚠ Parte dos dados não carregou:<br>'+r.erros.map(function(x){return esc(x)}).join('<br>')+
         '<br><span style="color:var(--txt2)">Se aparecer “permission-denied”, publique o firestore.rules no Firebase e confirme que entrou com o e-mail de administrador. Se aparecer um link de índice, abra-o e clique em criar.</span>';
     }
   }).catch(function(e){ el.innerHTML='<div class="empty" style="grid-column:1/-1">Não foi possível carregar ('+esc((e&&e.code)||(e&&e.message)||'erro')+').</div>'; });
 }
-function adRender(){ adRenderStats(); adRenderList(); adRenderAnns(); }
+function adRender(){ adRenderStats(); adRenderList(); adRenderAnns(); adRenderPub(); adRenderForn(); }
 function adMoney(n){ return 'R$ '+(Number(n)||0).toLocaleString('pt-BR') }
 function adDate(ms){ return ms?new Date(ms).toLocaleDateString('pt-BR')+' '+new Date(ms).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'—' }
 function adRenderStats(){
@@ -4566,7 +4846,7 @@ import {
   initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager,
   doc, getDoc, setDoc, onSnapshot, serverTimestamp,
   collection, getDocs, where, query, orderBy, deleteDoc, updateDoc, deleteField,
-  writeBatch, addDoc, arrayUnion, getCountFromServer
+  writeBatch, addDoc, arrayUnion, getCountFromServer, increment
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -4605,7 +4885,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 let db;
 try {
   db = initializeFirestore(app, {
-    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    experimentalAutoDetectLongPolling: true   // evita a demora de ~10 s em redes/aparelhos onde o canal padrão trava
   });
 } catch (e) {
   db = getFirestore(app);
@@ -4625,6 +4906,28 @@ const userRef = (uid) => doc(db, "users", uid);
 let pendingProfile = null;   // nome/função escolhidos no cadastro
 let unsubData = null;
 let unsubGuests = null;
+
+const sessGet = (uid) => { try { return JSON.parse(localStorage.getItem("wp_sess_" + uid) || "null"); } catch (e) { return null; } };
+const sessSet = (uid, p) => {
+  try {
+    const w = p.wedding || {};
+    localStorage.setItem("wp_sess_" + uid, JSON.stringify({
+      nome: p.nome, email: p.email, role: p.role, provider: p.provider, wid: p.wid,
+      wedding: { id: w.id, noivoNome: w.noivoNome, noivaNome: w.noivaNome, noivoEmail: w.noivoEmail, noivaEmail: w.noivaEmail, emails: w.emails || [], dataCasamento: w.dataCasamento || "" }
+    }));
+  } catch (e) {}
+};
+function attachData() {
+  if (unsubData) { unsubData(); unsubData = null; }
+  unsubData = onSnapshot(
+    dataRef(),
+    (snap) => window.onCloudData(
+      snap.exists() ? snap.data() : null,
+      { fromCache: snap.metadata.fromCache, pending: snap.metadata.hasPendingWrites }
+    ),
+    (err) => window.onCloudError(err)
+  );
+}
 
 function roleFor(w, email) {
   if (email === w.noivoEmail) return "Noivo";
@@ -4652,8 +4955,18 @@ async function loadProfile(user) {
   const email = (user.email || "").toLowerCase();
   const provider = (user.providerData[0] && user.providerData[0].providerId) || "password";
   if (email === ADMIN_EMAIL) {
-    pendingPlan = null; pendingProfile = null;
-    return { uid: user.uid, nome: user.displayName || "Administrador", email, role: "Administrador", provider, isAdmin: true, wid: null };
+    // O administrador também pode ter o próprio casamento: lê o perfil e o casal, se existirem
+    pendingProfile = null; pendingPlan = null;
+    let ap = null, aw = "", awed = null;
+    try { const s = await getDoc(userRef(user.uid)); if (s.exists()) ap = s.data(); } catch (e) {}
+    if (ap && ap.wid) {
+      aw = ap.wid;
+      try { const s = await getDoc(weddingRef(aw)); if (s.exists()) awed = { id: aw, ...s.data() }; } catch (e) {}
+    }
+    return {
+      uid: user.uid, nome: (ap && ap.nome) || user.displayName || "Administrador", email,
+      role: (ap && ap.role) || "Administrador", provider, isAdmin: true, wid: aw, wedding: awed
+    };
   }
   let prof = null, readOk = true, planError = "";
   try {
@@ -4709,20 +5022,30 @@ async function startSession(user) {
   if (unsubData) { unsubData(); unsubData = null; }
   if (unsubGuests) { unsubGuests(); unsubGuests = null; }
   wid = null;
+  const isAdm = (user.email || "").toLowerCase() === ADMIN_EMAIL;
+  const cached = isAdm ? null : sessGet(user.uid);
+  if (cached && cached.wid) {
+    // Entrada rápida: usa o último perfil conhecido, abre os dados já e confirma em segundo plano
+    wid = cached.wid;
+    window.onAuthChanged({ ...cached, uid: user.uid, email: user.email || cached.email });
+    FB.watchAnnouncements();
+    attachData();
+    loadProfile(user).then((p) => {
+      if (p.offline || p.isAdmin) return;
+      sessSet(user.uid, p);
+      if ((p.wid || "") !== cached.wid) { try { localStorage.removeItem("wp_sess_" + user.uid); } catch (e) {} location.reload(); return; }
+      if (window.onProfileRefreshed) window.onProfileRefreshed(p);
+    }).catch(() => {});
+    return;
+  }
   const profile = await loadProfile(user);
   wid = profile.wid || null;
+  if (!profile.isAdmin && !profile.offline && profile.wid) sessSet(user.uid, profile);
   window.onAuthChanged(profile);
   if (profile.isAdmin || profile.offline) return;
   FB.watchAnnouncements();
   if (!wid) return;   // sem planejamento: a tela de criação é mostrada
-  unsubData = onSnapshot(
-    dataRef(),
-    (snap) => window.onCloudData(
-      snap.exists() ? snap.data() : null,
-      { fromCache: snap.metadata.fromCache, pending: snap.metadata.hasPendingWrites }
-    ),
-    (err) => window.onCloudError(err)
-  );
+  attachData();
 }
 
 window.FB = {
@@ -4759,18 +5082,35 @@ window.FB = {
       catch (e) { console.error("Admin (" + nome + "):", e); erros.push(nome + ": " + (e.code || "erro") + " — " + String(e.message || "").slice(0, 300)); return vazio; }
     };
     // sem orderBy e sem contagem no servidor: nada aqui exige índice; a ordenação é feita no app
-    const [w, u, a] = await Promise.all([
+    const [w, u, a, pb, vt] = await Promise.all([
       tenta("casais", () => getDocs(collection(db, "weddings")), null),
       tenta("usuários", () => getDocs(collection(db, "users")), null),
-      tenta("avisos", () => getDocs(collection(db, "announcements")), null)
+      tenta("avisos", () => getDocs(collection(db, "announcements")), null),
+      tenta("publicidade", () => getDocs(collection(db, "publicidade")), null),
+      tenta("fornecedores", () => getDocs(collection(db, "vitrine")), null)
     ]);
+    const lista = (s) => s ? s.docs.map(d => { const x = d.data(); return { ...x, id: d.id, createdAt: ms(x.createdAt) }; }) : [];
     return {
       couples: w ? w.docs.map(d => { const x = d.data(); return { ...x, id: d.id, createdAt: ms(x.createdAt), lastActive: ms(x.lastActive) }; }) : [],
       users: u ? u.size : 0,
       anns: a ? a.docs.map(d => { const x = d.data(); return { ...x, id: d.id, createdAt: ms(x.createdAt) }; }).sort((p, q) => q.createdAt - p.createdAt) : [],
+      ads: lista(pb), forn: lista(vt),
       erros
     };
   },
+  // Vitrine pública (publicidade e fornecedores): qualquer pessoa lê; só o administrador grava
+  async loadPublic() {
+    const ms = (t) => (t && t.toMillis) ? t.toMillis() : 0;
+    const [a, f] = await Promise.all([getDocs(collection(db, "publicidade")), getDocs(collection(db, "vitrine"))]);
+    const map = (s) => s.docs.map(d => { const x = d.data(); return { ...x, id: d.id, createdAt: ms(x.createdAt) }; });
+    return { ads: map(a), forn: map(f) };
+  },
+  pubSave(col, id, o) {
+    if (id) return setDoc(doc(db, col, id), { ...o, updatedAt: serverTimestamp() }, { merge: true });
+    return addDoc(collection(db, col), { ...o, cliques: 0, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  },
+  pubDel(col, id) { return deleteDoc(doc(db, col, id)); },
+  clique(col, id) { return updateDoc(doc(db, col, id), { cliques: increment(1) }); },
   annSave(o) { return addDoc(collection(db, "announcements"), { ...o, createdAt: serverTimestamp() }); },
   annUpdate(id, patch) { return updateDoc(doc(db, "announcements", id), patch); },
   annDelete(id) { return deleteDoc(doc(db, "announcements", id)); },
@@ -4820,7 +5160,8 @@ window.FB = {
   saveConvite(o) { const { __saved, ...c } = o; return setDoc(doc(db, "convites", wid), { ...c, updatedAt: serverTimestamp() }); },
   removeDefaultGuests() { return updateDoc(dataRef(), { defaultGuests: deleteField() }); },
   resetPassword(email) { return sendPasswordResetEmail(auth, email); },
-  logout() { return signOut(auth); },
+  logout() { try { if (auth.currentUser) localStorage.removeItem("wp_sess_" + auth.currentUser.uid); } catch (e) {} return signOut(auth); },
+  startCouple() { if (wid && !unsubData) attachData(); },
   getToken() { return auth.currentUser ? auth.currentUser.getIdToken() : Promise.reject(new Error('sem login')); },
   saveData(patch) {
     return setDoc(dataRef(), {

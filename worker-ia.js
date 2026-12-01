@@ -1,5 +1,5 @@
 /**
- * Worker (Cloudflare) que escreve o convite com IA — SEM chave de API e SEM cobrança por uso.
+ * Worker (Cloudflare) que escreve o convite com IA — SEM chave da Anthropic e SEM cobrança por uso.
  *
  * Usa o Workers AI da Cloudflare, que no plano Workers FREE inclui 10.000 "Neurons" por dia.
  * Acabou a cota do dia? A IA para de responder até a meia-noite (UTC) e o app usa o gerador
@@ -7,11 +7,21 @@
  *
  * Só atende quem está logado no seu Firebase e vem do seu site.
  *
- * Passo a passo (uma vez):
- *  1. dash.cloudflare.com → Workers & Pages → Create → Worker → cole este arquivo → Deploy.
- *  2. No Worker: Settings → Bindings → Add → "Workers AI" → Variable name: AI → Deploy.
- *  3. Copie a URL do Worker (ex.: https://convite-ia.seu-usuario.workers.dev)
- *     e cole em  var IA_WORKER=''  no index.html.
+ * Passo a passo (uma vez) — cole este arquivo num Worker novo e escolha UM dos jeitos abaixo:
+ *
+ *  JEITO A (binding) — se o painel mostrar a opção:
+ *    Worker → Bindings (ou Settings → Bindings) → Add binding → Workers AI → nome: AI → Deploy.
+ *
+ *  JEITO B (sem binding) — funciona em qualquer painel:
+ *    1. dash.cloudflare.com → Workers AI → "Use REST API" → "Create a Workers AI API Token"
+ *       → Create API Token → copie o token. Copie também o Account ID mostrado na mesma tela.
+ *    2. No Worker: Settings → Variables and Secrets → Add:
+ *         CF_ACCOUNT_ID  (tipo Text)    = seu Account ID
+ *         CF_API_TOKEN   (tipo Secret)  = o token criado
+ *       e clique em Deploy.
+ *
+ *  Depois: copie a URL do Worker (ex.: https://convite-ia.seu-usuario.workers.dev)
+ *  e cole em  var IA_WORKER=''  no index.html.
  */
 // Modelos liberados no plano Free (se um deixar de existir, o próximo é tentado)
 const MODELOS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/zai-org/glm-4.7-flash", "@cf/nvidia/nemotron-3-120b-a12b"];
@@ -108,6 +118,20 @@ function textoDaResposta(out) {
   return "";
 }
 
+// Chama o modelo pelo binding (jeito A) ou pela API REST da Cloudflare (jeito B)
+async function rodaIA(env, modelo, corpo) {
+  if (env.AI && typeof env.AI.run === "function") return env.AI.run(modelo, corpo);   // binding do tipo Workers AI
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/ai/run/${modelo}`, {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + env.CF_API_TOKEN, "Content-Type": "application/json" },
+    body: JSON.stringify(corpo),
+  });
+  if (!r.ok) throw new Error("rest " + r.status);
+  const j = await r.json();
+  if (j.success === false) throw new Error("rest erro");
+  return j.result;
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get("Origin") || "";
@@ -115,7 +139,7 @@ export default {
     if (!ALLOWED_ORIGINS.includes(origin)) return json({ erro: "origem" }, 403, origin);
     const url = new URL(req.url);
     if (req.method !== "POST" || url.pathname !== "/convite") return json({ erro: "rota" }, 404, origin);
-    if (!env.AI) return json({ erro: "binding AI não configurado" }, 500, origin);
+    if (!(env.AI && typeof env.AI.run === "function") && !(env.CF_ACCOUNT_ID && env.CF_API_TOKEN)) return json({ erro: "IA não configurada: o binding AI precisa ser do tipo Workers AI (não D1), ou use CF_ACCOUNT_ID + CF_API_TOKEN" }, 500, origin);
 
     let uid;
     try {
@@ -139,7 +163,7 @@ export default {
 
     for (const modelo of MODELOS) {
       try {
-        const out = await env.AI.run(modelo, {
+        const out = await rodaIA(env, modelo, {
           messages: [{ role: "system", content: sistema }, { role: "user", content: usuario }],
           max_tokens: 900,
         });

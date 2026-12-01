@@ -148,6 +148,22 @@ service cloud.firestore {
       allow delete: if inWedding(w);
     }
 
+    // ───────── Publicidade e vitrine de fornecedores (gerenciadas pelo administrador) ─────────
+    // Leitura pública (aparece antes do login). Gravação só do administrador; qualquer pessoa pode
+    // apenas somar +1 no contador de cliques.
+    match /publicidade/{id} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cliques'])
+                    && request.resource.data.get('cliques', 0) == resource.data.get('cliques', 0) + 1;
+    }
+    match /vitrine/{id} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cliques'])
+                    && request.resource.data.get('cliques', 0) == resource.data.get('cliques', 0) + 1;
+    }
+
     // ───────── Anúncios, alertas, sugestões e avisos do administrador ─────────
     match /announcements/{id} {
       allow read: if signedIn();
