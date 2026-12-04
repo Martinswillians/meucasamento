@@ -3714,7 +3714,7 @@ function cvGerarIA(estilo,c){
   if(!IA_WORKER||!FB.getIdToken) return Promise.reject(new Error('sem IA'));
   return FB.getIdToken().then(function(tok){
     return fetch(IA_WORKER.replace(/\/$/,'')+'/convite',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify({estilo:estilo,noiva:c.noiva,noivo:c.noivo,data:c.data,hora:c.hora,local:c.local})});
-  }).then(function(r){ if(!r.ok) throw new Error('IA '+r.status); return r.json() });
+  }).then(function(r){ if(r.ok) return r.json(); return r.json().catch(function(){return {}}).then(function(j){ throw new Error('IA '+r.status+(j.detalhe?' — '+j.detalhe:'')) }) });
 }
 function cvAplicar(r){
   var s=function(x,n){ return String(x==null?'':x).trim().slice(0,n) };
@@ -3729,11 +3729,11 @@ function cvGerar(){
   var c=coupleInfo(), dados={noiva:g('cv-noiva')||c.noiva,noivo:g('cv-noivo')||c.noivo,data:g('cv-data'),hora:g('cv-hora')||'16:00',local:g('cv-lnome')};
   var estilo=g('cv-estilo')||'classico', btn=document.getElementById('cv-btn-gerar');
   if(btn) btn.disabled=true; cvMsg('Gerando o convite…','info');
-  var usouIA=false;
-  (IA_WORKER?cvGerarIA(estilo,dados).then(function(r){ usouIA=true; return r }).catch(function(){ return null }):Promise.resolve(null))
+  var usouIA=false, iaErr='';
+  (IA_WORKER?cvGerarIA(estilo,dados).then(function(r){ usouIA=true; return r }).catch(function(e){ iaErr=(e&&e.message)||'erro'; console.warn('IA:',iaErr); return null }):Promise.resolve(null))
   .then(function(r){
     cvAplicar(r||cvGerarLocal(estilo,dados));
-    cvMsg('✨ Convite gerado'+(usouIA?' com IA':'')+'! Revise os textos abaixo (você pode editar tudo) e toque em Salvar convite.',true);
+    cvMsg('✨ Convite gerado'+(usouIA?' com IA':(iaErr?' pelo gerador do app (IA indisponível: '+iaErr.slice(0,110)+')':''))+'! Revise os textos abaixo (você pode editar tudo) e toque em Salvar convite.',true);
   }).catch(function(e){ cvMsg('Não foi possível gerar agora ('+((e&&e.message)||'erro')+').') })
   .then(function(){ if(btn) btn.disabled=false });
 }

@@ -119,8 +119,12 @@ function textoDaResposta(out) {
 }
 
 // Chama o modelo pelo binding (jeito A) ou pela API REST da Cloudflare (jeito B)
+// Acha o binding do Workers AI mesmo que tenha outro nome (ex.: My_binding)
+const achaBindingIA = (env) => (env.AI && typeof env.AI.run === "function") ? env.AI : Object.values(env).find((v) => v && typeof v.run === "function");
+
 async function rodaIA(env, modelo, corpo) {
-  if (env.AI && typeof env.AI.run === "function") return env.AI.run(modelo, corpo);   // binding do tipo Workers AI
+  const ia = achaBindingIA(env);
+  if (ia) return ia.run(modelo, corpo);   // binding do tipo Workers AI
   const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/ai/run/${modelo}`, {
     method: "POST",
     headers: { "Authorization": "Bearer " + env.CF_API_TOKEN, "Content-Type": "application/json" },
@@ -139,7 +143,7 @@ export default {
     if (!ALLOWED_ORIGINS.includes(origin)) return json({ erro: "origem" }, 403, origin);
     const url = new URL(req.url);
     if (req.method !== "POST" || url.pathname !== "/convite") return json({ erro: "rota" }, 404, origin);
-    if (!(env.AI && typeof env.AI.run === "function") && !(env.CF_ACCOUNT_ID && env.CF_API_TOKEN)) return json({ erro: "IA não configurada: o binding AI precisa ser do tipo Workers AI (não D1), ou use CF_ACCOUNT_ID + CF_API_TOKEN" }, 500, origin);
+    if (!achaBindingIA(env) && !(env.CF_ACCOUNT_ID && env.CF_API_TOKEN)) return json({ erro: "ia não configurada", detalhe: "falta um binding do tipo Workers AI ou CF_ACCOUNT_ID + CF_API_TOKEN" }, 500, origin);
 
     let uid;
     try {
@@ -161,6 +165,7 @@ export default {
     const usuario =
       `Estilo: ${ESTILOS[estilo]}.\nNoiva: ${str(d.noiva, 40)}\nNoivo: ${str(d.noivo, 40)}\nData: ${str(d.data, 10)}\nHora da cerimônia: ${str(d.hora, 5)}\nLocal: ${str(d.local, 80) || "(não informado)"}`;
 
+    let ultimoErro = "";
     for (const modelo of MODELOS) {
       try {
         const out = await rodaIA(env, modelo, {
@@ -168,11 +173,11 @@ export default {
           max_tokens: 900,
         });
         const m = textoDaResposta(out).match(/\{[\s\S]*\}/);
-        if (!m) continue;
+        if (!m) { ultimoErro = modelo + ": resposta sem JSON"; continue; }
         const res = limpa(JSON.parse(m[0]));
         if (res.convite && res.programacao.length) return json(res, 200, origin);
-      } catch (e) { /* tenta o próximo modelo; sem cota o app usa o gerador interno */ }
+      } catch (e) { ultimoErro = modelo + ": " + String((e && e.message) || e).slice(0, 120); /* tenta o próximo modelo */ }
     }
-    return json({ erro: "ia indisponível" }, 502, origin);
+    return json({ erro: "ia indisponível", detalhe: ultimoErro }, 502, origin);
   },
 };
