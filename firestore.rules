@@ -139,12 +139,30 @@ service cloud.firestore {
       allow create, update: if inWedding(w)
                             && request.resource.data.keys().hasOnly(
                                  ['noiva','noivo','data','hora','abertura','convite','frase','local','confirmarAte',
-                                  'presentesUrl','programacao','dicas','fotos','tema','ativo','updatedAt'])
+                                  'presentesUrl','programacao','dicas','fotos','tema','ativo','layout','presentes','updatedAt'])
                             && request.resource.data.noiva is string && request.resource.data.noiva.size() <= 40
                             && request.resource.data.noivo is string && request.resource.data.noivo.size() <= 40
                             && request.resource.data.programacao.size() <= 15
                             && request.resource.data.dicas.size() <= 12
-                            && request.resource.data.fotos.size() <= 4;
+                            && request.resource.data.fotos.size() <= 4
+                            && request.resource.data.get('layout', 'arco') in ['arco', 'cartao']
+                            && request.resource.data.get('presentes', {}).get('itens', []).size() <= 30;
+      allow delete: if inWedding(w);
+    }
+
+    // ───────── Save the date de cada casal (aviso antes do convite) ─────────
+    // Quem tem o link (id não adivinhável) abre; só o casal edita.
+    match /savethedate/{w} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if inWedding(w)
+                            && request.resource.data.keys().hasOnly(
+                                 ['noiva','noivo','data','hora','cidade','mensagem','tema','foto','convitePronto','ativo','updatedAt'])
+                            && request.resource.data.noiva is string && request.resource.data.noiva.size() <= 40
+                            && request.resource.data.noivo is string && request.resource.data.noivo.size() <= 40
+                            && request.resource.data.get('mensagem', '').size() <= 300
+                            && request.resource.data.get('cidade', '').size() <= 100
+                            && request.resource.data.get('foto', '').size() <= 160000;
       allow delete: if inWedding(w);
     }
 

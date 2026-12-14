@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6efe3">
+<title>Save the Date</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Great+Vibes&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#f6efe3;--paper:#fffaf1;--gold:#b8934a;--gold2:#e2c78a;--brown:#3b2a24;--brown2:#5a443b;--ink:#4a3b35;--mute:#8a7a70;--line:rgba(184,147,74,.45)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{background:var(--cream);color:var(--ink);font-family:'Montserrat',system-ui,sans-serif;display:flex;justify-content:center;padding:18px 14px calc(26px + env(safe-area-inset-bottom,0px));-webkit-font-smoothing:antialiased}
+.card{position:relative;width:100%;max-width:460px;background:var(--paper);border:1px solid var(--line);outline:1px solid var(--line);outline-offset:-9px;padding:46px 26px 40px;text-align:center;overflow:hidden;box-shadow:0 18px 50px rgba(120,90,40,.14)}
+.card>*{position:relative;z-index:1}
+.std{font-family:'Montserrat';font-size:11px;letter-spacing:6px;color:var(--mute);text-transform:uppercase;padding-left:6px}
+.script{font-family:'Great Vibes',cursive;font-size:clamp(46px,15vw,64px);color:var(--gold);line-height:1.05;margin:8px 0 14px}
+.names{display:flex;flex-direction:column;align-items:center;font-family:'Cormorant Garamond',Georgia,serif;font-weight:300;font-size:clamp(34px,11vw,48px);letter-spacing:3px;line-height:1.05;text-transform:uppercase;color:var(--ink)}
+.names i{font-family:'Great Vibes',cursive;font-style:normal;font-size:50px;letter-spacing:0;color:var(--gold);line-height:.95;text-transform:none}
+.foto{width:170px;height:210px;margin:26px auto 4px;border-radius:85px 85px 12px 12px;overflow:hidden;border:1px solid var(--line);padding:5px;background:var(--paper)}
+.foto img{width:100%;height:100%;object-fit:cover;border-radius:80px 80px 8px 8px;display:block}
+.cdate{display:flex;align-items:center;justify-content:center;margin-top:28px;color:var(--ink)}
+.cdate .cd-l,.cdate .cd-r{flex:1;text-align:center;font-size:13px;letter-spacing:2px;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600}
+.cdate .cd-m{padding:4px 22px;border-left:1.5px solid var(--gold);border-right:1.5px solid var(--gold);display:flex;flex-direction:column;align-items:center}
+.cdate .cd-m span{letter-spacing:7px;font-size:15px;font-family:'Cormorant Garamond',Georgia,serif;padding-left:7px}
+.cdate .cd-m b{font-family:'Cormorant Garamond',Georgia,serif;font-weight:300;font-size:72px;line-height:1.05}
+.cidade{font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;margin-top:22px;line-height:1.4}
+.msg{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:19px;line-height:1.55;margin:22px auto 0;max-width:340px;color:var(--brown2);white-space:pre-wrap}
+.count{display:flex;justify-content:center;gap:10px;margin-top:26px}
+.count div{min-width:58px;padding:9px 6px;border:1px solid var(--line);border-radius:10px;background:var(--cream)}
+.count b{display:block;font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:600;color:var(--gold)}
+.count span{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mute)}
+.btns{display:flex;flex-direction:column;gap:10px;margin-top:28px;align-items:center}
+.btn{display:inline-block;min-width:230px;padding:13px 22px;border-radius:30px;border:1.5px solid var(--gold);background:transparent;color:var(--brown2);font:600 11.5px 'Montserrat',sans-serif;letter-spacing:2px;text-transform:uppercase;text-decoration:none;cursor:pointer}
+.btn.pri{background:var(--gold);color:#fff}
+.menu{display:none;flex-direction:column;gap:8px;align-items:center}
+.menu.on{display:flex}
+.hide{display:none!important}
+.leaf{position:absolute;right:-8px;bottom:-4px;width:34%;max-width:150px;pointer-events:none;z-index:0}
+.leaf.tl{right:auto;left:-8px;top:-4px;bottom:auto;transform:rotate(180deg)}
+#load,#nf{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--cream);color:var(--brown2);letter-spacing:2px;font-size:14px;padding:20px}
+#load{font-size:34px;line-height:1.8}
+#nf.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="load">💍<br>Abrindo…</div>
+<div id="nf" class="hide"><div style="font-size:42px">💌</div><h2 style="font-family:'Cormorant Garamond',serif;margin-top:8px">Save the date não encontrado</h2><p id="nfP" style="font-size:13px;max-width:280px;margin:8px auto 0;letter-spacing:0">Confira o link que você recebeu dos noivos.</p></div>
+
+<main class="card hide" id="card">
+  <svg class="leaf" viewBox="0 0 200 262" aria-hidden="true"><path d="M190 255 Q140 140 96 6" fill="none" stroke="var(--gold)" stroke-width="1.1" opacity=".75"/><ellipse cx="159.8" cy="233.6" rx="8.8" ry="25.3" transform="rotate(-261.0 159.8 233.6)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="195.4" cy="218.5" rx="8.8" ry="25.3" transform="rotate(-145.0 195.4 218.5)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="152.9" cy="215.5" rx="8.6" ry="24.6" transform="rotate(-260.6 152.9 215.5)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="179.9" cy="183.5" rx="8.4" ry="23.9" transform="rotate(-144.2 179.9 183.5)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="139.2" cy="178.7" rx="8.2" ry="23.2" transform="rotate(-259.7 139.2 178.7)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="172.2" cy="165.6" rx="8.2" ry="23.2" transform="rotate(-143.7 172.2 165.6)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="132.5" cy="160.0" rx="8.0" ry="22.5" transform="rotate(-259.3 132.5 160.0)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="157.0" cy="129.1" rx="7.8" ry="21.8" transform="rotate(-142.9 157.0 129.1)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="119.2" cy="121.8" rx="7.7" ry="21.2" transform="rotate(-258.5 119.2 121.8)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="149.5" cy="110.5" rx="7.7" ry="21.2" transform="rotate(-142.5 149.5 110.5)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="112.7" cy="102.5" rx="7.5" ry="20.5" transform="rotate(-258.1 112.7 102.5)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="134.7" cy="72.7" rx="7.3" ry="19.8" transform="rotate(-141.7 134.7 72.7)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="99.9" cy="63.1" rx="7.1" ry="19.1" transform="rotate(-257.3 99.9 63.1)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="127.4" cy="53.4" rx="7.1" ry="19.1" transform="rotate(-141.3 127.4 53.4)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="93.6" cy="43.0" rx="6.9" ry="18.4" transform="rotate(-256.9 93.6 43.0)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="112.9" cy="14.2" rx="6.7" ry="17.7" transform="rotate(-140.5 112.9 14.2)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/></svg>
+  <svg class="leaf tl" viewBox="0 0 200 262" aria-hidden="true"><path d="M190 255 Q140 140 96 6" fill="none" stroke="var(--gold)" stroke-width="1.1" opacity=".75"/><ellipse cx="159.8" cy="233.6" rx="8.8" ry="25.3" transform="rotate(-261.0 159.8 233.6)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="195.4" cy="218.5" rx="8.8" ry="25.3" transform="rotate(-145.0 195.4 218.5)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="152.9" cy="215.5" rx="8.6" ry="24.6" transform="rotate(-260.6 152.9 215.5)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="179.9" cy="183.5" rx="8.4" ry="23.9" transform="rotate(-144.2 179.9 183.5)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="139.2" cy="178.7" rx="8.2" ry="23.2" transform="rotate(-259.7 139.2 178.7)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="172.2" cy="165.6" rx="8.2" ry="23.2" transform="rotate(-143.7 172.2 165.6)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="132.5" cy="160.0" rx="8.0" ry="22.5" transform="rotate(-259.3 132.5 160.0)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="157.0" cy="129.1" rx="7.8" ry="21.8" transform="rotate(-142.9 157.0 129.1)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="119.2" cy="121.8" rx="7.7" ry="21.2" transform="rotate(-258.5 119.2 121.8)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="149.5" cy="110.5" rx="7.7" ry="21.2" transform="rotate(-142.5 149.5 110.5)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="112.7" cy="102.5" rx="7.5" ry="20.5" transform="rotate(-258.1 112.7 102.5)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="134.7" cy="72.7" rx="7.3" ry="19.8" transform="rotate(-141.7 134.7 72.7)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="99.9" cy="63.1" rx="7.1" ry="19.1" transform="rotate(-257.3 99.9 63.1)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="127.4" cy="53.4" rx="7.1" ry="19.1" transform="rotate(-141.3 127.4 53.4)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="93.6" cy="43.0" rx="6.9" ry="18.4" transform="rotate(-256.9 93.6 43.0)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="112.9" cy="14.2" rx="6.7" ry="17.7" transform="rotate(-140.5 112.9 14.2)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/></svg>
+  <div class="std">Reserve a data</div>
+  <div class="script">Save the Date</div>
+  <div class="names"><span id="n1"></span><i>&amp;</i><span id="n2"></span></div>
+  <div class="foto hide" id="fotoBox"><img id="foto" alt="Foto do casal"></div>
+  <div id="dateLine"></div>
+  <div class="cidade hide" id="cidade"></div>
+  <p class="msg" id="msg"></p>
+  <div class="count" id="count"></div>
+  <div class="btns">
+    <a class="btn pri hide" id="btnConvite">💌 Abrir convite</a>
+    <button class="btn" id="btnCal" type="button">📅 Adicionar ao calendário</button>
+    <div class="menu" id="calMenu">
+      <a class="btn" id="calGoogle" target="_blank" rel="noopener">Google Agenda</a>
+      <button class="btn" id="calIcs" type="button">Apple / Outlook (.ics)</button>
+    </div>
+  </div>
+</main>
+
+<script>
+const FIREBASE={apiKey:"AIzaSyB7aQxzlaFjjFrMVrO03LIOvAW9pGMT4bU",authDomain:"meucasamento-8ffbd.firebaseapp.com",projectId:"meucasamento-8ffbd"};
+const FSV="https://www.gstatic.com/firebasejs/10.12.2/";
+const TEMAS={
+ dourado:{gold:"#b8934a",gold2:"#e2c78a",cream:"#f6efe3",paper:"#fffaf1",brown:"#3b2a24",brown2:"#5a443b",ink:"#4a3b35",mute:"#8a7a70",line:"rgba(184,147,74,.45)"},
+ rose:{gold:"#b76e79",gold2:"#e8b4bc",cream:"#fbeff0",paper:"#fff7f7",brown:"#4a2a30",brown2:"#6b3f47",ink:"#4f3a3e",mute:"#8f7a7e",line:"rgba(183,110,121,.45)"},
+ sage:{gold:"#7d9471",gold2:"#c4d4b8",cream:"#eef2e8",paper:"#fafcf6",brown:"#2f3d2c",brown2:"#46583f",ink:"#3c4a38",mute:"#7a8a74",line:"rgba(125,148,113,.5)"},
+ azul:{gold:"#6b87b5",gold2:"#b7c8e4",cream:"#edf1f8",paper:"#f9fbff",brown:"#25304a",brown2:"#3a4a6d",ink:"#34405a",mute:"#76839e",line:"rgba(107,135,181,.5)"},
+ vinho:{gold:"#a8495c",gold2:"#d9a2ad",cream:"#f6ecee",paper:"#fffafa",brown:"#4a1f2b",brown2:"#6c3342",ink:"#4e3138",mute:"#8f7077",line:"rgba(168,73,92,.45)"}
+};
+const $=id=>document.getElementById(id);
+const WID=(new URLSearchParams(location.search).get("c")||"").replace(/[^A-Za-z0-9_-]/g,"");
+let C=null, dt=null;
+const p2=n=>String(n).padStart(2,"0");
+function fail(t){ $("load").remove(); if(t)$("nfP").textContent=t; $("nf").classList.remove("hide"); }
+
+async function start(){
+  if(!WID) return fail();
+  try{
+    const [{initializeApp,getApps},{getFirestore,doc,getDoc}]=await Promise.all([import(FSV+"firebase-app.js"),import(FSV+"firebase-firestore.js")]);
+    const app=getApps().find(a=>a.name==="std")||initializeApp(FIREBASE,"std");
+    const snap=await getDoc(doc(getFirestore(app),"savethedate",WID));
+    if(!snap.exists()||snap.data().ativo===false) return fail();
+    C=snap.data(); render();
+  }catch(e){ console.error(e); fail("Não foi possível abrir. Verifique a internet e tente novamente."+(e&&e.code?" ("+e.code+")":"")); }
+}
+
+function render(){
+  const T=TEMAS[C.tema]||TEMAS.dourado;
+  Object.keys(T).forEach(k=>document.documentElement.style.setProperty("--"+k,T[k]));
+  const tc=document.querySelector('meta[name="theme-color"]'); if(tc) tc.content=T.cream;
+  const noiva=C.noiva||"Noiva", noivo=C.noivo||"Noivo", hora=/^\d{2}:\d{2}$/.test(C.hora||"")?C.hora:"";
+  document.title="Save the Date · "+noiva+" & "+noivo;
+  $("n1").textContent=noiva; $("n2").textContent=noivo;
+  dt=new Date((C.data||"2099-01-01")+"T"+(hora||"12:00")+":00");
+  const mes=["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"][dt.getMonth()];
+  const dia=["DOMINGO","SEGUNDA","TERÇA","QUARTA","QUINTA","SEXTA","SÁBADO"][dt.getDay()];
+  $("dateLine").innerHTML=`<div class="cdate"><div class="cd-l">${dia}</div><div class="cd-m"><span>${mes}</span><b>${dt.getDate()}</b><span>${dt.getFullYear()}</span></div><div class="cd-r">${hora?hora.replace(":","H"):""}</div></div>`;
+  if(C.cidade){ $("cidade").textContent=C.cidade; $("cidade").classList.remove("hide"); }
+  $("msg").textContent=C.mensagem||"";
+  if(/^data:image\//.test(C.foto||"")){ $("foto").src=C.foto; $("fotoBox").classList.remove("hide"); }
+  if(C.convitePronto){ $("btnConvite").href="convite.html?c="+encodeURIComponent(WID); $("btnConvite").classList.remove("hide"); }
+  // calendário
+  const ymd=d=>d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate());
+  const ymdhm=d=>ymd(d)+"T"+p2(d.getHours())+p2(d.getMinutes())+"00";
+  const titulo="Casamento "+noiva+" & "+noivo;
+  let ini,fim;
+  if(hora){ const e=new Date(dt.getTime()+4*3600*1000); ini=ymdhm(dt); fim=ymdhm(e); }
+  else { const e=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+1); ini=ymd(dt); fim=ymd(e); }
+  const det="Reserve a data! O convite oficial chegará em breve.";
+  $("calGoogle").href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(titulo)+"&dates="+ini+"/"+fim+"&details="+encodeURIComponent(det)+(C.cidade?"&location="+encodeURIComponent(C.cidade):"");
+  $("calIcs").onclick=()=>{
+    const esc=s=>String(s).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+    const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Meu Casamento//Save the date//PT","BEGIN:VEVENT","UID:"+WID+"-std@meucasamento","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,""),
+      hora?"DTSTART:"+ini:"DTSTART;VALUE=DATE:"+ini, hora?"DTEND:"+fim:"DTEND;VALUE=DATE:"+fim,"SUMMARY:"+esc(titulo),"DESCRIPTION:"+esc(det)];
+    if(C.cidade) L.push("LOCATION:"+esc(C.cidade));
+    L.push("END:VEVENT","END:VCALENDAR");
+    const blob=new Blob([L.join("\r\n")],{type:"text/calendar;charset=utf-8"}), a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download="save-the-date.ics"; document.body.appendChild(a); a.click(); a.remove();
+  };
+  $("btnCal").onclick=()=>$("calMenu").classList.toggle("on");
+  tick(); setInterval(tick,1000);
+  $("load").remove(); $("card").classList.remove("hide");
+}
+function tick(){
+  const s=Math.max(0,Math.floor((dt-new Date())/1000));
+  const v=[[Math.floor(s/86400),"dias"],[Math.floor(s%86400/3600),"horas"],[Math.floor(s%3600/60),"min"],[s%60,"seg"]];
+  $("count").innerHTML=v.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
+}
+start();
+</script>
+</body>
+</html>
