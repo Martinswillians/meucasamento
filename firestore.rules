@@ -157,7 +157,7 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create, update: if inWedding(w)
                             && request.resource.data.keys().hasOnly(
-                                 ['noiva','noivo','data','hora','cidade','mensagem','tema','foto','convitePronto','ativo','updatedAt'])
+                                 ['noiva','noivo','data','hora','cidade','mensagem','tema','estilo','fundo','corFundo','corDestaque','foto','convitePronto','ativo','updatedAt'])
                             && request.resource.data.noiva is string && request.resource.data.noiva.size() <= 40
                             && request.resource.data.noivo is string && request.resource.data.noivo.size() <= 40
                             && request.resource.data.get('mensagem', '').size() <= 300

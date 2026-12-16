@@ -8,7 +8,7 @@
 <title>Convite de Casamento</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Great+Vibes&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--cream:#f6efe3;--paper:#fffaf1;--gold:#b8934a;--gold2:#e2c78a;--brown:#3b2a24;--brown2:#5a443b;--ink:#4a3b35;--mute:#8a7a70;--line:rgba(184,147,74,.45)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -118,6 +118,34 @@ footer .serif{font-size:22px;letter-spacing:4px;text-transform:uppercase;color:#
 .mono.logo{width:88px;height:88px;font-size:30px;margin:-6px auto 14px}
 .seal{background:radial-gradient(circle at 35% 30%,var(--gold2),var(--gold) 58%,var(--brown2))}
 .arch{background:linear-gradient(180deg,var(--paper),var(--cream));box-shadow:0 0 0 7px var(--paper),0 0 0 8px var(--line),0 0 0 15px var(--cream),0 0 0 16px var(--line),0 24px 50px rgba(120,90,40,.18)}
+.pres-msg{white-space:pre-wrap;font-size:14px;line-height:1.75;max-width:330px;margin:0 auto;color:var(--ink)}
+.pres-list{list-style:none;margin:16px auto 0;text-align:left;max-width:330px;padding:0}
+.pres-list li{padding:10px 13px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--paper);font-size:13.5px;color:var(--ink)}
+.pres-list a{color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+/* ── Formato "sem arco" (cartão elegante) ── */
+body.cartao .cover{position:relative;overflow:hidden;background:var(--paper)}
+body.cartao .arch{background:transparent;border-radius:0;box-shadow:none;border:0;padding:30px 4px 44px;max-width:430px;width:100%;position:relative;z-index:1}
+body.cartao .arch::before,body.cartao .arch::after{display:none}
+body.cartao .names{display:flex;flex-direction:column;align-items:center;font-weight:300;font-size:clamp(38px,12.5vw,58px);letter-spacing:3px;line-height:1.05;color:var(--ink);margin:8px 0;text-transform:uppercase}
+body.cartao .names i{font-family:'Great Vibes',cursive;font-size:60px;letter-spacing:0;line-height:.95;margin:0;text-transform:none;font-style:normal}
+body.cartao #abertura{text-transform:none;letter-spacing:.3px;font-size:16.5px;font-family:'Cormorant Garamond',Georgia,serif;color:var(--ink)}
+body.cartao .invite{font-size:18px;line-height:1.5;color:var(--ink);margin:14px 0 0}
+.cdate{display:flex;align-items:center;justify-content:center;margin-top:28px;color:var(--ink)}
+.cdate .cd-l,.cdate .cd-r{flex:1;font-size:13.5px;letter-spacing:2px;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600}
+.cdate .cd-m{padding:4px 24px;border-left:1.5px solid var(--gold);border-right:1.5px solid var(--gold);display:flex;flex-direction:column;align-items:center}
+.cdate .cd-m span{letter-spacing:7px;font-size:15px;font-family:'Cormorant Garamond',Georgia,serif;padding-left:7px}
+.cdate .cd-m b{font-family:'Cormorant Garamond',Georgia,serif;font-weight:300;font-size:70px;line-height:1.05}
+.clocal{font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;color:var(--ink);margin-top:24px;line-height:1.45}
+.cquote{font-family:'Great Vibes',cursive;font-size:27px;color:var(--gold);margin:26px auto 6px;line-height:1.35;max-width:310px}
+.crings svg{width:84px;height:52px}
+.leaf{position:absolute;right:-4px;bottom:0;width:46%;max-width:200px;pointer-events:none}
+body.cartao .scroll{margin-top:14px}
+body.cartao .arch{text-align:center;padding-bottom:150px}
+body.cartao .arch>*{position:relative;z-index:1}
+.cdate .cd-l,.cdate .cd-r{text-align:center}
+body.cartao .leaf{width:42%;max-width:190px;z-index:0;right:-10px;bottom:-4px}
+body.cartao .crings{position:absolute;left:50%;bottom:48px;transform:translateX(-62%);margin:0}
+body.cartao .scroll{position:absolute;left:0;right:0;bottom:12px;margin:0}
 </style>
 </head>
 <body class="lock">
@@ -145,8 +173,12 @@ footer .serif{font-size:22px;letter-spacing:4px;text-transform:uppercase;color:#
       <div class="names"><span id="n1"></span><i>&amp;</i><span id="n2"></span></div>
       <div class="invite" id="convTxt"></div>
       <div class="date" id="dateLine"></div>
+      <div class="clocal hide" id="cLocal"></div>
+      <div class="cquote hide" id="cQuote"></div>
+      <div class="crings hide" id="cRings"><svg viewBox="0 0 96 58" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--gold2)"/><stop offset=".5" stop-color="var(--gold)"/><stop offset="1" stop-color="var(--gold2)"/></linearGradient></defs><circle cx="36" cy="32" r="20" fill="none" stroke="url(#gg)" stroke-width="5.5"/><circle cx="60" cy="26" r="20" fill="none" stroke="url(#gg)" stroke-width="5.5"/></svg></div>
       <div class="scroll">Role ↓</div>
     </div>
+    <svg class="leaf hide" id="leaf" viewBox="0 0 200 262" aria-hidden="true"><path d="M190 255 Q140 140 96 6" fill="none" stroke="var(--gold)" stroke-width="1.1" opacity=".75"/><ellipse cx="159.8" cy="233.6" rx="8.8" ry="25.3" transform="rotate(-261.0 159.8 233.6)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="195.4" cy="218.5" rx="8.8" ry="25.3" transform="rotate(-145.0 195.4 218.5)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="152.9" cy="215.5" rx="8.6" ry="24.6" transform="rotate(-260.6 152.9 215.5)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="179.9" cy="183.5" rx="8.4" ry="23.9" transform="rotate(-144.2 179.9 183.5)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="139.2" cy="178.7" rx="8.2" ry="23.2" transform="rotate(-259.7 139.2 178.7)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="172.2" cy="165.6" rx="8.2" ry="23.2" transform="rotate(-143.7 172.2 165.6)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="132.5" cy="160.0" rx="8.0" ry="22.5" transform="rotate(-259.3 132.5 160.0)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="157.0" cy="129.1" rx="7.8" ry="21.8" transform="rotate(-142.9 157.0 129.1)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="119.2" cy="121.8" rx="7.7" ry="21.2" transform="rotate(-258.5 119.2 121.8)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="149.5" cy="110.5" rx="7.7" ry="21.2" transform="rotate(-142.5 149.5 110.5)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="112.7" cy="102.5" rx="7.5" ry="20.5" transform="rotate(-258.1 112.7 102.5)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="134.7" cy="72.7" rx="7.3" ry="19.8" transform="rotate(-141.7 134.7 72.7)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="99.9" cy="63.1" rx="7.1" ry="19.1" transform="rotate(-257.3 99.9 63.1)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="127.4" cy="53.4" rx="7.1" ry="19.1" transform="rotate(-141.3 127.4 53.4)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="93.6" cy="43.0" rx="6.9" ry="18.4" transform="rotate(-256.9 93.6 43.0)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><ellipse cx="112.9" cy="14.2" rx="6.7" ry="17.7" transform="rotate(-140.5 112.9 14.2)" fill="rgba(125,148,113,.38)" stroke="var(--gold)" stroke-width=".7" stroke-opacity=".8"/><circle cx="150" cy="70" r="1.6" fill="var(--gold2)"/><circle cx="165" cy="52" r="1.6" fill="var(--gold2)"/><circle cx="140" cy="40" r="1.6" fill="var(--gold2)"/><circle cx="172" cy="100" r="1.6" fill="var(--gold2)"/></svg>
   </div>
 
   <!-- Nossa história -->
@@ -187,6 +219,14 @@ footer .serif{font-size:22px;letter-spacing:4px;text-transform:uppercase;color:#
     <div class="orn">✦ ✦ ✦</div>
     <div class="tips" id="tips"></div>
     <a class="btn rv hide" id="giftBtn" target="_blank" rel="noopener" style="margin-top:18px">🎁 Lista de presentes</a>
+  </section>
+
+  <!-- Sugestões de presentes -->
+  <section id="secPres" class="hide">
+    <h2 class="rv">Sobre Presentes</h2>
+    <div class="orn">🎁</div>
+    <p class="rv pres-msg" id="presMsg"></p>
+    <ul class="pres-list rv" id="presList"></ul>
   </section>
 
   <!-- RSVP -->
@@ -245,7 +285,11 @@ const TEMAS={
  rose:{gold:"#b76e79",gold2:"#e8b4bc",cream:"#fbeff0",paper:"#fff7f7",brown:"#4a2a30",brown2:"#6b3f47",ink:"#4f3a3e",mute:"#8f7a7e",line:"rgba(183,110,121,.45)"},
  sage:{gold:"#7d9471",gold2:"#c4d4b8",cream:"#eef2e8",paper:"#fafcf6",brown:"#2f3d2c",brown2:"#46583f",ink:"#3c4a38",mute:"#7a8a74",line:"rgba(125,148,113,.5)"},
  azul:{gold:"#6b87b5",gold2:"#b7c8e4",cream:"#edf1f8",paper:"#f9fbff",brown:"#25304a",brown2:"#3a4a6d",ink:"#34405a",mute:"#76839e",line:"rgba(107,135,181,.5)"},
- vinho:{gold:"#a8495c",gold2:"#d9a2ad",cream:"#f6ecee",paper:"#fffafa",brown:"#4a1f2b",brown2:"#6c3342",ink:"#4e3138",mute:"#8f7077",line:"rgba(168,73,92,.45)"}
+ vinho:{gold:"#a8495c",gold2:"#d9a2ad",cream:"#f6ecee",paper:"#fffafa",brown:"#4a1f2b",brown2:"#6c3342",ink:"#4e3138",mute:"#8f7077",line:"rgba(168,73,92,.45)"},
+ oliva:{gold:"#a88b4a",gold2:"#d8c690",cream:"#f2f0e6",paper:"#fbfaf3",brown:"#4b4a38",brown2:"#6a6850",ink:"#6a6450",mute:"#9a9582",line:"rgba(168,139,74,.45)"},
+ lavanda:{gold:"#8f7bb5",gold2:"#cfc3e6",cream:"#f3effa",paper:"#fbf9ff",brown:"#33284a",brown2:"#4e4070",ink:"#3e3555",mute:"#857c9b",line:"rgba(143,123,181,.45)"},
+ terracota:{gold:"#c0694a",gold2:"#e9b9a3",cream:"#f8ede6",paper:"#fff8f3",brown:"#4a2a1e",brown2:"#6e4434",ink:"#553a2e",mute:"#977f73",line:"rgba(192,105,74,.45)"},
+ pessego:{gold:"#d98b6c",gold2:"#f3c7b0",cream:"#fdf0e8",paper:"#fff9f5",brown:"#4d2e22",brown2:"#744c3a",ink:"#5a3d31",mute:"#a38878",line:"rgba(217,139,108,.45)"}
 };
 const $=id=>document.getElementById(id);
 const esc=x=>String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -285,7 +329,15 @@ function render(){
   $("abertura").textContent=C.abertura||"Com a bênção de Deus e de nossos pais, nós,";
   $("convTxt").innerHTML=esc(C.convite||"Convidamos você para esse momento especial, o nosso casamento.").replace(/\n/g,"<br>");
   $("frase").textContent=C.frase||"";
+  const cart=C.layout==="cartao"; document.body.classList.toggle("cartao",cart);
   $("dateLine").innerHTML=dia+"<br><span class='serif' style='font-size:46px;letter-spacing:2px;line-height:1.1'>"+String(dt.getDate()).padStart(2,"0")+"</span><br>"+mes+" · "+dt.getFullYear()+"<br>"+esc(hora.replace(":","H"));
+  if(cart){
+    $("dateLine").innerHTML=`<div class="cdate"><div class="cd-l">${esc(dia.replace("-FEIRA",""))}</div><div class="cd-m"><span>${mes}</span><b>${dt.getDate()}</b><span>${dt.getFullYear()}</span></div><div class="cd-r">${esc(hora.replace(":","H"))}</div></div>`;
+    const Lc=C.local||{}, loc=[Lc.nome,Lc.endereco].filter(Boolean).join(" - ");
+    if(loc){$("cLocal").textContent=loc;$("cLocal").classList.remove("hide")}
+    if(C.frase){$("cQuote").textContent=C.frase;$("cQuote").classList.remove("hide")}
+    $("cRings").classList.remove("hide"); $("leaf").classList.remove("hide");
+  }
   $("foot").textContent=noiva+" & "+noivo;
   $("lbNoiva").textContent="💗 Noiva ("+noiva+")"; $("lbNoivo").textContent="💙 Noivo ("+noivo+")";
   const L=C.local||{};
@@ -300,9 +352,17 @@ function render(){
   $("tips").innerHTML=dicas.map(d=>`<div class="tip rv"><div class="e">${esc(d.e||d[0])}</div><div><h4>${esc(d.t||d[1])}</h4><p>${esc(d.x||d[2])}</p></div></div>`).join("");
   if(!dicas.length&&!okUrl(C.presentesUrl)) $("secDicas").classList.add("hide");
   if(okUrl(C.presentesUrl)){const g=$("giftBtn");g.href=C.presentesUrl;g.classList.remove("hide")}
+  const PR=C.presentes||{}, pMsg=PR.mostrarMsg&&PR.mensagem?String(PR.mensagem):"";
+  const pIt=(PR.mostrarLista!==false&&Array.isArray(PR.itens)?PR.itens:[]).filter(i=>i&&i.n);
+  if(pMsg||pIt.length){
+    $("secPres").classList.remove("hide");
+    $("presMsg").textContent=pMsg; $("presMsg").classList.toggle("hide",!pMsg);
+    $("presList").innerHTML=pIt.map(i=>{const l=okUrl(i.l);return `<li>🎁 ${l?`<a href="${esc(l)}" target="_blank" rel="noopener">${esc(i.n)}</a>`:esc(i.n)}</li>`}).join("");
+    $("presList").classList.toggle("hide",!pIt.length);
+  }
   const fotos=(Array.isArray(C.fotos)?C.fotos:[]).filter(u=>/^data:image\//.test(u));
   $("gal").innerHTML=fotos.map(u=>`<figure><img src="${u}" alt="Foto do casal" loading="lazy"></figure>`).join("");
-  if(!fotos.length){ $("gal").classList.add("hide"); $("deslize").classList.add("hide"); if(!C.frase) $("secHist").classList.add("hide"); }
+  if(!fotos.length){ $("gal").classList.add("hide"); $("deslize").classList.add("hide"); if(!C.frase||cart) $("secHist").classList.add("hide"); }
   $("deadline").innerHTML=C.confirmarAte?"Por favor, confirme sua presença até <b>"+esc(C.confirmarAte.split("-").reverse().join("/"))+"</b>.":"Sua resposta é muito importante para nós.";
   tick(); setInterval(tick,1000);
   $("load").remove();

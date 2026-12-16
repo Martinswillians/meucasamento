@@ -839,17 +839,32 @@ body.admin-mode #admin-app{display:flex}
           <textarea class="ad-ta" id="std-msg" maxlength="300" style="min-height:90px"></textarea>
           <select class="f-sel" id="std-msgs" onchange="stdMsgPronta(this)"><option value="">💡 Usar uma mensagem pronta…</option></select>
         </details>
-        <details class="cv-sec"><summary>🖼 Foto e cores</summary>
-          <div class="f-lbl">Foto do casal (opcional)</div>
+        <details class="cv-sec"><summary>🖼 Foto do casal</summary>
+          <div class="f-lbl">Foto (opcional)</div>
           <div id="std-fotobox"></div>
           <input type="file" id="std-file" accept="image/*" style="display:none" onchange="stdAddFoto(this)">
           <button class="btn-sm" type="button" onclick="document.getElementById('std-file').click()">+ Escolher foto</button>
-          <div class="f-lbl" style="margin-top:12px">Cores</div>
-          <select class="f-sel" id="std-tema"><option value="dourado">✨ Dourado clássico</option><option value="rose">🌸 Rosé</option><option value="sage">🌿 Verde sálvia</option><option value="azul">💙 Azul</option><option value="vinho">🍷 Vinho</option></select>
+        </details>
+        <details class="cv-sec" open><summary>🎨 Estilo, fundo e cores</summary>
+          <div class="f-lbl">Estilo do cartão</div>
+          <select class="f-sel" id="std-estilo"><option value="classico">🌿 Clássico com folhas</option><option value="floral">🌸 Floral (folhas nos 4 cantos)</option><option value="moldura">🖼 Moldura dupla</option><option value="minimal">◻️ Minimalista</option><option value="arco">🏛 Arco</option><option value="moderno">⬛ Moderno</option></select>
+          <div class="f-lbl">Fundo da página</div>
+          <select class="f-sel" id="std-fundo"><option value="liso">Liso</option><option value="gradiente">Gradiente suave</option><option value="pontos">Pontilhado</option><option value="aquarela">Aquarela</option><option value="linho">Linho</option><option value="escuro">Escuro</option><option value="foto">Foto do casal desfocada</option></select>
+          <div class="f-lbl">Paleta de cores</div>
+          <select class="f-sel" id="std-tema"><option value="dourado">✨ Dourado clássico</option><option value="rose">🌸 Rosé</option><option value="sage">🌿 Verde sálvia</option><option value="azul">💙 Azul</option><option value="vinho">🍷 Vinho</option><option value="oliva">🌾 Oliva</option><option value="lavanda">💜 Lavanda</option><option value="terracota">🧡 Terracota</option><option value="pessego">🍑 Pêssego</option><option value="marinho">🌙 Marinho e dourado (escuro)</option><option value="noir">🖤 Preto e dourado (escuro)</option></select>
+          <label class="cv-ck" style="margin-top:12px"><input type="checkbox" id="std-cor-on" onchange="stdCorToggle()"><span>Personalizar as cores</span></label>
+          <div id="std-cores" style="display:none">
+            <div class="f-grid2">
+              <div><div class="f-lbl">Cor de destaque</div><input type="color" class="f-inp" id="std-cor-dest" value="#b8934a"></div>
+              <div><div class="f-lbl">Cor do fundo</div><input type="color" class="f-inp" id="std-cor-fundo" value="#f6efe3"></div>
+            </div>
+            <div class="sub" style="margin-top:4px">Fundo escuro? O texto fica claro automaticamente.</div>
+          </div>
         </details>
         <label class="cv-ck"><input type="checkbox" id="std-pronto"><span>O convite já está pronto: mostrar o botão “Abrir convite”</span></label>
         <div id="std-msgout" class="sub" style="margin:10px 0 6px;font-size:13px;font-weight:600"></div>
         <button class="btn-save" id="std-btn-save" onclick="stdSave()">💾 Salvar save the date</button>
+        <button class="btn-cancel2" onclick="stdSave(true)">👁 Salvar e ver como ficou</button>
         <div class="f-lbl" style="margin-top:12px">Link para enviar</div>
         <input class="f-inp" id="std-link" readonly onclick="this.select()">
         <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
@@ -904,7 +919,7 @@ body.admin-mode #admin-app{display:flex}
           <input type="file" id="cv-file" accept="image/*" multiple style="display:none" onchange="cvAddFotos(this)">
           <button class="btn-sm" onclick="document.getElementById('cv-file').click()">+ Adicionar foto</button>
           <div class="f-lbl" style="margin-top:12px">Cores do convite</div>
-          <select class="f-sel" id="cv-tema"><option value="dourado">✨ Dourado clássico</option><option value="rose">🌸 Rosé</option><option value="sage">🌿 Verde sálvia</option><option value="azul">💙 Azul</option><option value="vinho">🍷 Vinho</option></select>
+          <select class="f-sel" id="cv-tema"><option value="dourado">✨ Dourado clássico</option><option value="rose">🌸 Rosé</option><option value="sage">🌿 Verde sálvia</option><option value="azul">💙 Azul</option><option value="vinho">🍷 Vinho</option><option value="oliva">🌾 Oliva</option><option value="lavanda">💜 Lavanda</option><option value="terracota">🧡 Terracota</option><option value="pessego">🍑 Pêssego</option></select>
           <div class="f-lbl">Link da lista de presentes (opcional)</div><input class="f-inp" id="cv-presentes" maxlength="300" placeholder="https://...">
         </details>
         <div id="cv-msg" class="sub" style="margin:10px 0 6px;font-size:13px;font-weight:600"></div>
@@ -3569,7 +3584,7 @@ function stdMsg(t,ok){
 function stdDefaults(){
   var c=coupleInfo(), ev=state.evento||{}, sp=state.espaco||{};
   return {noiva:c.noiva,noivo:c.noivo,data:ev.religioso||ev.civil||'',hora:/^\d{2}:\d{2}$/.test(sp.hora||'')?sp.hora:'',cidade:sp.nome||'',
-    mensagem:STD_MSGS[0],tema:'dourado',foto:'',convitePronto:false,ativo:true};
+    mensagem:STD_MSGS[0],tema:'dourado',estilo:'classico',fundo:'liso',corFundo:'',corDestaque:'',foto:'',convitePronto:false,ativo:true};
 }
 function stdLoad(force){
   if(!window.FB||!FB.getStd||!currentUser||!currentUser.wid) return Promise.resolve();
@@ -3589,12 +3604,15 @@ function stdFill(){
   if(!STD) return;
   var set=function(id,v){ var e=document.getElementById(id); if(e&&document.activeElement!==e) e.value=v==null?'':v };
   set('std-noiva',STD.noiva); set('std-noivo',STD.noivo); set('std-data',STD.data); set('std-hora',STD.hora); set('std-cidade',STD.cidade);
-  set('std-msg',STD.mensagem); set('std-tema',STD.tema||'dourado');
+  set('std-msg',STD.mensagem); set('std-tema',STD.tema||'dourado'); set('std-estilo',STD.estilo||'classico'); set('std-fundo',STD.fundo||'liso');
+  var on=!!(STD.corFundo||STD.corDestaque); document.getElementById('std-cor-on').checked=on; document.getElementById('std-cores').style.display=on?'block':'none';
+  if(STD.corDestaque) set('std-cor-dest',STD.corDestaque); if(STD.corFundo) set('std-cor-fundo',STD.corFundo);
   document.getElementById('std-pronto').checked=!!STD.convitePronto;
   var sel=document.getElementById('std-msgs'); if(sel&&sel.options.length<2) STD_MSGS.forEach(function(m,i){ var o=document.createElement('option'); o.value=i; o.textContent=m.slice(0,48)+'…'; sel.appendChild(o) });
   stdFotos(); set('std-link',stdUrl());
   var st=document.getElementById('std-status'); if(st&&STD.__saved){ st.textContent='✓ Save the date publicado. O link abaixo já funciona; depois de editar, toque em Salvar.'; st.style.color='' }
 }
+function stdCorToggle(){ document.getElementById('std-cores').style.display=document.getElementById('std-cor-on').checked?'block':'none' }
 function stdMsgPronta(sel){ if(sel.value==='') return; setVal('std-msg',STD_MSGS[parseInt(sel.value,10)]); sel.value='' }
 function stdFotos(){
   var el=document.getElementById('std-fotobox'); if(!el||!STD) return;
@@ -3611,18 +3629,23 @@ function stdAddFoto(inp){
 function stdCollect(){
   var g=function(id){ return (document.getElementById(id).value||'').trim() };
   return {noiva:g('std-noiva'),noivo:g('std-noivo'),data:g('std-data'),hora:g('std-hora'),cidade:g('std-cidade'),mensagem:g('std-msg').slice(0,300),
-    tema:g('std-tema')||'dourado',foto:(STD&&STD.foto)||'',convitePronto:document.getElementById('std-pronto').checked,ativo:true};
+    tema:g('std-tema')||'dourado',estilo:g('std-estilo')||'classico',fundo:g('std-fundo')||'liso',
+    corDestaque:document.getElementById('std-cor-on').checked?g('std-cor-dest'):'',corFundo:document.getElementById('std-cor-on').checked?g('std-cor-fundo'):'',
+    foto:(STD&&STD.foto)||'',convitePronto:document.getElementById('std-pronto').checked,ativo:true};
 }
-function stdSave(){
+function stdSave(ver){
   if(!STD){ stdMsg('Carregando… tente de novo em instantes.'); stdLoad(true); return }
   var o=stdCollect();
   if(!o.noiva||!o.noivo){ stdMsg('Informe o nome da noiva e do noivo.'); return }
   if(!o.data){ stdMsg('Informe a data do casamento.'); return }
+  if(o.fundo==='foto'&&!o.foto){ stdMsg('Para usar a foto como fundo, adicione uma foto do casal (ou escolha outro fundo).'); return }
   var btn=document.getElementById('std-btn-save'); if(btn) btn.disabled=true; stdMsg('Salvando…','info');
+  var win=ver===true?window.open('','_blank'):null;   // abre antes para o navegador não bloquear
   FB.saveStd(o).then(function(){
     o.__saved=true; STD=o; stdFill();
     stdMsg('✓ Salvo! O link já mostra a versão nova.',true);
-  }).catch(function(e){ console.error('Save the date:',e); stdMsg(cvErr(e)) }).then(function(){ if(btn) btn.disabled=false });
+    if(win) win.location.href=stdUrl()+'&v='+Date.now();
+  }).catch(function(e){ if(win) win.close(); console.error('Save the date:',e); stdMsg(cvErr(e)) }).then(function(){ if(btn) btn.disabled=false });
 }
 function stdFmtData(iso){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||''); return m?(parseInt(m[3],10)+' de '+_MESES[parseInt(m[2],10)-1]+' de '+m[1]):'' }
 function stdWhats(){
